@@ -1,5 +1,13 @@
 @import "tailwindcss";
+@import "./wemo-colors.css";
 
 @theme {
   --font-sans: "Pretendard Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-wemo-surface);
+    color: var(--color-wemo-ink);
+  }
 }
