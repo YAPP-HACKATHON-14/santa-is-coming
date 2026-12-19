@@ -51,6 +51,18 @@ export type Database = {
     }
     Functions: {
       db_health: { Args: Record<PropertyKey, never>; Returns: boolean }
+      read_pods: {
+        Args: {
+          p_after?: string
+          p_after_id?: string
+          p_id?: string
+          p_limit?: number
+          p_organizer?: string
+          p_region?: string
+          p_status?: string
+        }
+        Returns: Json[]
+      }
     }
     Enums: {
       [_ in never]: never
