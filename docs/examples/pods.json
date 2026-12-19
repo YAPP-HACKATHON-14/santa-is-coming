@@ -10,7 +10,11 @@
           "neighborhood": "성수동",
           "startsAt": "2026-12-24T14:00:00+09:00",
           "remainingSeats": 1,
-          "hasApplied": false
+          "hasApplied": false,
+          "status": "RECRUITING",
+          "applicantCount": 3,
+          "minParticipants": 3,
+          "recruitDeadline": "2026-12-19T14:00:00+09:00"
         },
         {
           "id": "pod-02",
@@ -19,14 +23,22 @@
           "neighborhood": "서울숲길",
           "startsAt": "2026-12-25T10:00:00+09:00",
           "remainingSeats": 0,
-          "hasApplied": false
+          "hasApplied": false,
+          "status": "RECRUITING",
+          "applicantCount": 4,
+          "minParticipants": 3,
+          "recruitDeadline": "2026-12-20T10:00:00+09:00"
         }
-      ]
+      ],
+      "nextCursor": null
     }
   },
   "empty": {
     "status": 200,
-    "body": { "data": [] }
+    "body": {
+      "data": [],
+      "nextCursor": null
+    }
   },
   "unavailable": {
     "status": 503,
@@ -40,7 +52,15 @@
   "applied": {
     "status": 201,
     "body": {
-      "data": { "id": "pod-01", "remainingSeats": 0, "hasApplied": true }
+      "data": {
+        "id": "pod-01",
+        "applicationId": "app-01",
+        "depositId": "dep-01",
+        "hasApplied": true,
+        "applicantCount": 4,
+        "remainingSeats": 0,
+        "pointBalance": 5000
+      }
     }
   },
   "full": {
@@ -63,7 +83,11 @@
           "neighborhood": "성수동",
           "startsAt": "2026-12-24T14:00:00+09:00",
           "remainingSeats": 0,
-          "hasApplied": false
+          "hasApplied": false,
+          "status": "RECRUITING",
+          "applicantCount": 4,
+          "minParticipants": 3,
+          "recruitDeadline": "2026-12-19T14:00:00+09:00"
         },
         {
           "id": "pod-02",
@@ -72,9 +96,14 @@
           "neighborhood": "서울숲길",
           "startsAt": "2026-12-25T10:00:00+09:00",
           "remainingSeats": 0,
-          "hasApplied": false
+          "hasApplied": false,
+          "status": "RECRUITING",
+          "applicantCount": 4,
+          "minParticipants": 3,
+          "recruitDeadline": "2026-12-20T10:00:00+09:00"
         }
-      ]
+      ],
+      "nextCursor": null
     }
   }
 }
