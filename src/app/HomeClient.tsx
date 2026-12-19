@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getMe, type Me } from "@/lib/api/onboarding";
+import PodListClient from "./pods/PodListClient";
 import { HomeView, WelcomeView } from "./HomeView";
 
 export default function HomeClient() {
@@ -22,5 +23,6 @@ export default function HomeClient() {
   }, []);
 
   if (needsOnboarding) return <WelcomeView />;
-  return <HomeView me={me} error={error} onRetry={() => window.location.reload()} />;
+  if (me) return <PodListClient me={me} />;
+  return <HomeView error={error} onRetry={() => window.location.reload()} />;
 }

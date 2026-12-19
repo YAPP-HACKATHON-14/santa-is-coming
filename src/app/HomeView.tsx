@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Me } from "@/lib/api/onboarding";
 
 export function WelcomeView() {
   return (
@@ -24,27 +23,23 @@ export function WelcomeView() {
         카카오로 시작하기
       </Link>
       <p className="mt-3 text-sm text-wemo-muted">체험용으로 카카오 인증 없이 시작해요.</p>
+      <Link href="/pods" className="mt-3 py-3 text-sm font-semibold text-wemo-primary underline underline-offset-4">
+        봉사팟 먼저 둘러보기
+      </Link>
     </main>
   );
 }
 
 type HomeViewProps = {
-  me: Me | null;
   error: string | null;
   onRetry: () => void;
 };
 
-export function HomeView({ me, error, onRetry }: HomeViewProps) {
+export function HomeView({ error, onRetry }: HomeViewProps) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 py-10 text-center break-keep">
       <Image src="/wemo_logo.svg" width={96} height={96} alt="위모" />
-      {me ? (
-        <>
-          <p className="mt-5 max-w-full font-bold wrap-anywhere text-wemo-primary">{me.region}</p>
-          <h1 className="mt-2 max-w-full text-2xl font-bold wrap-anywhere">{me.nickname}님, 반가워요!</h1>
-          <p className="mt-3 text-wemo-muted">이 동네에서 함께할 봉사팟을 준비하고 있어요.</p>
-        </>
-      ) : error ? (
+      {error ? (
         <>
           <p className="mt-6" role="alert">{error}</p>
           <button onClick={onRetry} className="mt-4 rounded-xl bg-wemo-primary px-6 py-3 font-bold text-wemo-on-primary">
