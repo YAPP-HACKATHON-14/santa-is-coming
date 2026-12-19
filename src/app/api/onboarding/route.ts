@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { failure, profileResponse } from "@/lib/supabase/profile";
+import { failure, isSameOrigin, profileResponse } from "@/lib/supabase/profile";
 
 const tagList = z.array(z.string().trim().min(1).max(20)).max(10)
   .transform((items) => [...new Set(items)]);
@@ -21,12 +21,11 @@ const messages = {
 };
 
 export async function POST(request: Request) {
-  const origin = request.headers.get("origin");
-  // Next may use its internal hostname for request.url behind a proxy.
-  const host = request.headers.get("host");
-  const protocol = new URL(request.url).protocol;
-  if (origin && (!host || origin !== `${protocol}//${host}`)) {
+  if (!isSameOrigin(request)) {
     return failure(403, "FORBIDDEN", "위모 페이지에서 다시 시도해 주세요.");
+  }
+  if (new URL(request.url).searchParams.size) {
+    return failure(422, "INVALID_FIELD", "입력 항목을 확인해 주세요.");
   }
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return failure(400, "BAD_REQUEST", "JSON으로 보내 주세요.");

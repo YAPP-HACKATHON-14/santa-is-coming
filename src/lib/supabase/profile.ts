@@ -1,19 +1,37 @@
 import "server-only";
 
+import { z } from "zod";
 import type { Me, Onboarding } from "@/lib/api/onboarding";
 import { profileSession } from "./session";
 
-const headers = {
+export const privateHeaders = {
   "Cache-Control": "private, no-store, no-cache, must-revalidate, max-age=0",
   Pragma: "no-cache",
   Expires: "0",
 };
 
 export function failure(status: number, code: string, message: string, field?: string) {
-  return Response.json({ error: { code, message, field } }, { status, headers });
+  return Response.json({ error: { code, message, field } }, { status, headers: privateHeaders });
+}
+
+export function isSameOrigin(request: Request) {
+  const origin = request.headers.get("origin");
+  // Next may use its internal hostname for request.url behind a proxy.
+  const host = request.headers.get("host");
+  return origin === null || (host !== null && origin === `${new URL(request.url).protocol}//${host}`);
 }
 
 const columns = "id,region,nickname,bio,talents,keywords";
+const account = z.object({
+  data: z.object({
+    identityVerified: z.boolean(),
+    pointBalance: z.int().nonnegative(),
+    orgStatus: z.enum(["NONE", "EMAIL_VERIFIED", "APPROVED"]),
+    organization: z.object({
+      id: z.string(), name: z.string(), neighborhood: z.string(), address: z.string(),
+    }).nullable(),
+  }),
+});
 
 export async function profileResponse(input?: Onboarding) {
   try {
@@ -39,16 +57,12 @@ export async function profileResponse(input?: Onboarding) {
     if (!data && !input) return failure(404, "PROFILE_INCOMPLETE", "동네를 먼저 선택해 주세요.");
     if (!data || data.id !== session.userId) throw new Error("Missing profile");
 
-    // S1 only. Replace these defaults when verification, wallet and organizations ship.
-    const me: Me = {
-      ...data,
-      profileImageUrl: null,
-      identityVerified: false,
-      pointBalance: 0,
-      orgStatus: "NONE",
-      organization: null,
-    };
-    return Response.json({ data: me }, { headers });
+    // Read after the upsert so the first request sees the newly saved profile.
+    const result = await session.db.rpc("participation", { p_action: "me", p_input: {} })
+      .abortSignal(AbortSignal.timeout(6000));
+    if (result.error) throw result.error;
+    const me: Me = { ...data, profileImageUrl: null, ...account.parse(result.data).data };
+    return Response.json({ data: me }, { headers: privateHeaders });
   } catch {
     return failure(503, "UNAVAILABLE", "프로필을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
