@@ -41,7 +41,7 @@ function Invitation({ firstVisit }: WelcomeProps) {
           </h1>
           <p className="mt-4 text-[clamp(0.875rem,4vw,1.125rem)] leading-relaxed font-medium tracking-tight text-pretty text-wemo-muted sm:mt-6 md:text-[clamp(0.95rem,1.5vw,1.125rem)]">
             동네 이웃과 봉사팟으로 함께 다녀오고,<br />
-            산타처럼 선물도 같이 전해 주세요.
+            기관에 꼭 필요한 물품을 선물로 전해요.
           </p>
         </div>
         <Image
@@ -125,19 +125,14 @@ function WhyTogether() {
 
 const connections = [
   { name: "봉사팟", text: "가까운 이웃과 하루만 함께 다녀와요.", art: <NeighborsIcon /> },
-  { name: "소원 편지 · 기관 위시리스트", text: "기관이 직접 고른, 지금 꼭 필요한 물품만 보여 드려요.", art: <LetterIcon /> },
+  { name: "기관 위시리스트", text: "기관이 직접 고른, 지금 꼭 필요한 물품만 보여 드려요.", art: <LetterIcon /> },
   { name: "산타의 선물", text: "다녀온 뒤 포인트로 선물을 고르면, 구매와 전달은 위모가 대신해요.", art: <ChristmasGift className="size-12" /> },
 ];
 
 function Together() {
   return (
     <section className="mx-auto max-w-xl px-5 py-12 sm:px-8 sm:py-16 lg:max-w-6xl lg:text-center">
-      <Image src="/wemo_logo.svg" width={72} height={72} alt="" className="-ml-2 mb-3 lg:mx-auto" />
-      <h2 className={heading}>그래서 WeMo가 모여요</h2>
-      <p className="mt-4 leading-relaxed text-pretty text-wemo-muted">
-        <strong className="text-wemo-coral-700">우리(We)</strong>가 <strong className="text-wemo-coral-700">모(Mo)</strong>여서, 혼자서는 어려운 봉사를 함께 시작해요.
-      </p>
-      <p className="mt-2 leading-relaxed text-pretty text-wemo-muted">한 사람 한 사람의 작은 불씨가 모이면, 서로를 <strong className="text-wemo-orange-700">위</strong>로하는 <strong className="text-wemo-orange-700">모</strong>닥불이 돼요.</p>
+      <h2 className={heading}>WeMo가 연결해드려요</h2>
       <ul className="mt-9 grid gap-7 lg:grid-cols-3 lg:gap-10">
         {connections.map(({ name, text, art }) => (
           <li key={name} className="flex gap-4 lg:flex-col lg:items-center">
@@ -203,6 +198,12 @@ export function WelcomeView({ firstVisit = true }: { firstVisit?: boolean }) {
       <GiftStory />
       <VolunteerJourney />
       <footer className="bg-linear-to-b from-wemo-surface to-wemo-gold-50 px-5 pb-14 text-center">
+        <Image src="/wemo_logo.svg" width={72} height={72} alt="" className="mx-auto mb-3" />
+        <h2 className={heading}>그래서 위모가 모여요</h2>
+        <p className="mt-4 mb-7 text-[clamp(0.875rem,4vw,1.125rem)] leading-relaxed tracking-tight text-balance text-wemo-muted">
+          우리가 모여서 혼자선 어려운 봉사를 함께 시작해요,<br />
+          서로에게 위로가 되는 모닥불이 돼요.
+        </p>
         <StartLink firstVisit={firstVisit} />
         {firstVisit && <p className="mt-3 text-sm text-wemo-muted">체험용으로 카카오 인증 없이 시작해요.</p>}
       </footer>
