@@ -58,6 +58,10 @@ export type Database = {
         Args: { p_action: string; p_input?: Json; p_key?: string }
         Returns: Json
       }
+      pod_activity: {
+        Args: { p_action: string; p_input: Json; p_key?: string; p_pod: string }
+        Returns: Json
+      }
       read_pods: {
         Args: {
           p_after?: string
