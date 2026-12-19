@@ -1,20 +1,34 @@
 import "server-only";
 
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, isChunkLike } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { isLocalPodPreview } from "@/lib/local-preview";
 import type { Database } from "./database.types";
 import { supabaseConfig } from "./server";
 
 const cookieName = "wimo-session";
+const cookieOptions = {
+  path: "/",
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+} as const;
 
 function isSessionCookie(name: string) {
-  return name === cookieName || name.startsWith(cookieName + ".");
+  return isChunkLike(name, cookieName);
 }
 
 // A hint for routing only. Never authorize a request based on cookie presence.
 export async function hasSessionCookie() {
   return (await cookies()).getAll().some(({ name }) => isSessionCookie(name));
+}
+
+// Include stale chunks from earlier refreshes, without touching unrelated cookies.
+export async function clearSessionCookies() {
+  const jar = await cookies();
+  for (const { name } of jar.getAll()) {
+    if (isSessionCookie(name)) jar.set(name, "", { ...cookieOptions, maxAge: 0 });
+  }
 }
 
 // Called only in route handlers, where both sign-in and refresh can set cookies.
@@ -27,13 +41,7 @@ export async function profileSession(createIfMissing: boolean) {
   const { url, key } = supabaseConfig();
   const jar = await cookies();
   const db = createServerClient<Database>(url, key, {
-    cookieOptions: {
-      name: cookieName,
-      path: "/",
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-    },
+    cookieOptions: { name: cookieName, ...cookieOptions },
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (changes) => {
@@ -50,12 +58,10 @@ export async function profileSession(createIfMissing: boolean) {
     if (error?.status === 429) return { failure: 429 } as const;
     if (existing && (!error || [400, 401, 403].includes(error.status ?? 0))) {
       // Don't silently create another account on an invalid session.
-      for (const { name } of jar.getAll()) {
-        if (isSessionCookie(name)) jar.delete(name);
-      }
+      await clearSessionCookies();
       return { failure: 401 } as const;
     }
     return { failure: 503 } as const;
   }
-  return { db, userId: data.user.id };
+  return { db, userId: data.user.id, isAnonymous: data.user.is_anonymous === true };
 }
