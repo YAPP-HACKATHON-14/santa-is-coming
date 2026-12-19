@@ -1,0 +1,89 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useParticipationData, useParticipationWrite } from "@/hooks/useParticipation";
+import { getMe } from "@/lib/api/onboarding";
+import { getWallet, withPod } from "@/lib/api/participation";
+import { getPod } from "@/lib/api/pods";
+import { ParticipationView, RequestState } from "../ParticipationView";
+import WalletView from "./WalletView";
+
+export default function WalletClient({ podId }: { podId: string | null }) {
+  const load = useCallback(async (signal: AbortSignal) => {
+    const [me, wallet, pod] = await Promise.all([
+      getMe(signal), getWallet(signal), podId ? getPod(podId, signal) : null,
+    ]);
+    if ("error" in me) return me;
+    if ("error" in wallet) return wallet;
+    if (pod && "error" in pod) return pod;
+    return { data: { wallet: wallet.data, verified: me.data.identityVerified, pod: pod?.data } };
+  }, [podId]);
+  const { result, onRetry } = useParticipationData(load);
+  const write = useParticipationWrite();
+  const [mode, setMode] = useState<"charge" | "refund">("charge");
+  const [amount, setAmount] = useState<string | null>(null);
+  const [credited, setCredited] = useState<number | null>(null);
+  const [refunded, setRefunded] = useState<number | null>(null);
+
+  if (!result || "error" in result) {
+    return (
+      <ParticipationView title="포인트 지갑" podId={podId}>
+        {(credited != null || refunded != null) && <p role="status">요청이 완료됐어요. 최신 잔액을 확인해 주세요.</p>}
+        <RequestState error={result?.error} podId={podId} onRetry={onRetry} />
+      </ParticipationView>
+    );
+  }
+  const { wallet, verified, pod } = result.data;
+  const balance = wallet.pointBalance;
+  const shortfall = Math.max(0, (pod?.depositPoints ?? 0) - balance);
+  const neededWon = Math.ceil(shortfall / wallet.pointsPerWon);
+  const charging = mode === "charge";
+  const value = amount ?? (charging && neededWon ? String(neededWon) : "");
+  const number = Number(value);
+  const limit = charging ? 1_000_000 : Math.min(balance, 2_147_483_647);
+  const valid = /^\d+$/.test(value) && number > 0 && number <= limit;
+  const verify = !verified || write.error?.code === "NEEDS_VERIFICATION";
+  const blocked = pod && pod.eligibility !== "AVAILABLE" && pod.eligibility !== "NEEDS_VERIFICATION";
+
+  function reset(next: "charge" | "refund", value: string | null) {
+    if (write.busy || write.retrying) return;
+    setMode(next);
+    setAmount(value);
+    setRefunded(null);
+    setCredited(null);
+    write.clearError();
+  }
+  async function onSubmit() {
+    if (!valid || blocked || (charging && verify)) return;
+    const response = await write.submit(charging
+      ? { type: "charge", amountWon: number }
+      : { type: "refund", points: number });
+    if (!response || "error" in response) return;
+    setAmount("");
+    if ("creditedPoints" in response.data) {
+      setCredited(response.data.creditedPoints);
+    } else if ("points" in response.data) {
+      setRefunded(response.data.points);
+    }
+    // A replayed response contains the balance at the original request time.
+    onRetry();
+  }
+
+  return (
+    <ParticipationView title="포인트 지갑" podId={podId}>
+      <WalletView
+        balance={balance} held={wallet.heldPoints} rate={wallet.pointsPerWon}
+        podTitle={pod?.title} shortfall={shortfall}
+        applyHref={pod && !blocked && !shortfall && !verify ? "/pods/" + pod.id + "/apply" : null}
+        blockedReason={blocked ? pod.eligibilityReason ?? "이 팟은 지금 신청할 수 없어요." : null}
+        verifyHref={verify && charging ? withPod("/verify", podId) : null}
+        mode={mode} amount={value} valid={valid} limit={limit}
+        busy={write.busy} retrying={write.retrying} error={write.error?.message}
+        credited={credited} refundRequested={refunded}
+        onAmountChange={(next) => reset(mode, next)}
+        onModeChange={(next) => reset(next, null)}
+        onSubmit={onSubmit}
+      />
+    </ParticipationView>
+  );
+}

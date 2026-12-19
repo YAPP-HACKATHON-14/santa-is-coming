@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { DepositGuide, input, points, primary, secondary } from "../ParticipationView";
+
+type WalletProps = {
+  balance: number;
+  held: number;
+  rate: number;
+  podTitle?: string;
+  shortfall: number;
+  applyHref: string | null;
+  blockedReason: string | null;
+  verifyHref: string | null;
+  mode: "charge" | "refund";
+  amount: string;
+  valid: boolean;
+  limit: number;
+  busy: boolean;
+  retrying: boolean;
+  error?: string;
+  credited: number | null;
+  refundRequested: number | null;
+  onAmountChange: (value: string) => void;
+  onModeChange: (mode: "charge" | "refund") => void;
+  onSubmit: () => void;
+};
+
+export default function WalletView({
+  balance, held, rate, podTitle, shortfall, applyHref, blockedReason, verifyHref,
+  mode, amount, valid, limit, busy, retrying, error, credited, refundRequested,
+  onAmountChange, onModeChange, onSubmit,
+}: WalletProps) {
+  const charge = mode === "charge";
+  return (
+    <>
+      <section className="rounded-2xl bg-wemo-gradient-soft p-5">
+        <h2 className="text-sm font-semibold">사용 가능 잔액</h2>
+        <p className="mt-1 text-3xl font-extrabold tabular-nums">{points(balance)}</p>
+        <p className="mt-3 text-sm">보증금으로 묶인 포인트 <strong>{points(held)}</strong></p>
+      </section>
+      <div role="status" className="space-y-1 font-bold text-wemo-primary empty:hidden">
+        {!!credited && <p>{points(credited)} 충전이 완료됐어요.</p>}
+        {refundRequested !== null && <p>{points(refundRequested)} 환불 요청을 기록했어요. 잔액은 그대로예요.</p>}
+      </div>
+      {podTitle && (
+        <section className="space-y-2">
+          <h2 className="font-bold">{podTitle}</h2>
+          {blockedReason ? <p role="alert">{blockedReason}</p> : shortfall > 0 ? (
+            <p>신청에 <strong className="text-wemo-primary">{points(shortfall)}</strong>가 더 필요해요.</p>
+          ) : applyHref && <Link href={applyHref} className={primary}>신청 계속하기</Link>}
+        </section>
+      )}
+      {!blockedReason && (
+        <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); onSubmit(); }}>
+          <fieldset disabled={busy || retrying} className="min-w-0 space-y-4">
+            <div className="grid grid-cols-2 rounded-xl border border-wemo-border bg-wemo-card p-1 text-sm font-bold">
+              {(["charge", "refund"] as const).map((item) => (
+                <button type="button" key={item} aria-pressed={mode === item} onClick={() => onModeChange(item)}
+                  className="min-h-11 rounded-lg aria-pressed:bg-wemo-orange-100 aria-pressed:text-wemo-orange-800">
+                  {item === "charge" ? "포인트 충전" : "환불 요청"}
+                </button>
+              ))}
+            </div>
+            {verifyHref ? <p>첫 충전 전에 가상 정보로 한 번만 인증해 주세요.</p> : (
+              <>
+                {charge && (
+                  <div className="grid grid-cols-3 gap-2 text-sm font-semibold">
+                    {[10000, 20000, 50000].map((choice) => (
+                      <button key={choice} type="button" aria-pressed={amount === String(choice)}
+                        className="min-h-11 rounded-xl border border-wemo-border bg-wemo-card aria-pressed:border-wemo-primary aria-pressed:text-wemo-primary"
+                        onClick={() => onAmountChange(String(choice))}>
+                        {choice.toLocaleString("ko-KR")}원
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <label className="block font-bold">
+                  {charge ? "충전 금액 직접 입력 (원)" : "환불 요청 포인트 (P)"}
+                  <input className={input} inputMode="numeric" value={amount} placeholder="0" required
+                    aria-invalid={!!amount && !valid} onChange={(event) => onAmountChange(event.target.value)} />
+                </label>
+                <p className="text-sm text-wemo-muted">
+                  {charge ? "1원에 " + points(rate) + " · 최대 " + limit.toLocaleString("ko-KR") + "원까지 충전할 수 있어요."
+                    : "사용 가능한 잔액 내에서만 요청할 수 있어요. 요청 기록만 남고 잔액은 바뀌지 않아요."}
+                </p>
+                {amount && !valid && <p role="alert" className="text-wemo-primary">한도 내에서 1 이상의 정수를 입력해 주세요.</p>}
+              </>
+            )}
+          </fieldset>
+          <DepositGuide />
+          {error && <p role="alert" className="text-wemo-primary">{error}</p>}
+          {verifyHref ? <Link href={verifyHref} className={primary}>모의 본인인증 하기</Link> : (
+            <button className={primary} type="submit" disabled={!valid || busy}>
+              {busy ? "처리 중…" : retrying ? "다시 시도" : charge ? "모의 결제로 충전하기" : "모의 환불 요청하기"}
+            </button>
+          )}
+        </form>
+      )}
+      <Link className={secondary} href="/applications">내 신청 내역 보기</Link>
+    </>
+  );
+}
