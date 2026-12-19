@@ -124,11 +124,12 @@ export default function PodListView({
         </nav>
       )}
       <nav aria-label="봉사팟 바로가기" className="mt-8 grid grid-cols-2 gap-4">
-        <ButtonLink href="#pod-list" variant="tile">
-          봉사팟<br />탐색하기
+        <ButtonLink href="#pod-list" variant="exploreTile">
+          <span>봉사팟<br />탐색하기</span>
         </ButtonLink>
-        <ButtonLink href="/pods/new" variant="tile">
-          봉사팟<br />만들기
+        <ButtonLink href="/pods/new" variant="createTile">
+          <Image src="/wemo_logo.svg" alt="" width={180} height={180} />
+          <span>봉사팟<br />만들기</span>
         </ButtonLink>
       </nav>
       <h1 id="pod-list" className="mt-10 scroll-mt-5 text-[1.7rem] leading-tight font-extrabold tracking-tight">
