@@ -88,11 +88,25 @@ USE_MOCK_DATA=true
 | --- | --- | --- |
 | `/pods/{podId}/room` | [RoomView](./src/app/pods/%5BpodId%5D/room/RoomView.tsx) | 성사된 팟의 참여자·담당자에게 `room`의 일시·장소·명단을 표시합니다. 채팅은 없습니다. 봉사 다음 날부터 닫힌 방의 출석 링크를 유지합니다. |
 | `/pods/{podId}/attendance` | [AttendanceView](./src/app/pods/%5BpodId%5D/attendance/AttendanceView.tsx) | 담당자는 `sheet`에서 전원을 선택하고 확인 후 제출합니다. `onChoose`, `onSave`, `onBack`, `onRefresh`와 불참 시 보증금 경고를 유지하세요. 참여자는 `mine`으로 본인 결과만 확인하고 참석한 경우에만 후기로 이동합니다. |
-| `/pods/{podId}/review` | [ReviewView](./src/app/pods/%5BpodId%5D/review/ReviewView.tsx) | `body` 1~500자와 `onChange`, `onSave`, `onRefresh`를 연결합니다. 한 번 등록한 후기는 다시 열어도 읽기 전용입니다. 기관 위시리스트는 안내까지만 제공합니다. |
+| `/pods/{podId}/review` | [ReviewView](./src/app/pods/%5BpodId%5D/review/ReviewView.tsx) | `body` 1~500자와 `onChange`, `onSave`, `onRefresh`를 연결합니다. 한 번 등록한 후기는 다시 열어도 읽기 전용입니다. 후기를 저장한 뒤 보증금 정산과 내역 확인으로 이동할 수 있습니다. |
 
 - 테스트용 팟에서 마감 후 성사 → 봉사 다음 날 0시(한국 시간) → 출석 대기 → 담당자 제출 → 참여자 후기 순서로 확인합니다. 7일간 미제출이면 다음 관련 요청에서 자동 참석으로 처리합니다. 시간과 역할은 DB에서 확인합니다.
 - 출석표 누락·중복과 오래된 버전은 거절합니다. `busy`나 `retrying`이면 입력을 잠그고, 통신 실패 시 같은 내용과 키로 재시도합니다. 출석 정정과 반환 제한은 [개발 명세](./SPEC.md)를 참고하세요.
 - 별도 테스트 DB에서 [SQL 검증](./tests/pod-activity.sql)을 실행하면 출석·후기 시나리오를 확인하고 롤백합니다. `ACTIVITY_TEST_ORIGIN=http://localhost:3000 node --test tests/pod-activity.test.mjs`는 비로그인 접근을 검사합니다. `ACTIVITY_TEST_POD_ID`에 테스트 팟 UUID도 지정하면 새 익명 테스트 계정 하나로 비참여자 접근 차단을 검사합니다.
+
+## S10~S11 프론트 인계
+
+참석 확인 후 [내 신청 내역](http://localhost:3000/applications)의 **보증금 정산하기** 또는 내 출석·후기에서 시작합니다. 후기 작성은 선택입니다. 신청 내역에서 이미 정산한 결과를 다시 볼 수 있고, [내가 만든 팟](http://localhost:3000/my-pods)에서는 개인 모집자 보증금 상태를 확인합니다. [API 계약](./docs/API.md#f-후기와-정산)과 [호출 함수](./src/lib/api/settlement.ts)를 참고하세요.
+
+| 경로 | 디자인 파일 | 유지할 동작 |
+| --- | --- | --- |
+| `/deposits/{depositId}` | [SettlementView](./src/app/deposits/%5BdepositId%5D/SettlementView.tsx) | `detail`에 따라 전액 반환 또는 기관 물품 선택을 보여 줍니다. `onReturn`과 `onQuote`는 확인 단계로만 이동하고, `onConfirm`이 정산합니다. 재시도 중에는 입력을 잠그고 견적이 바뀌면 `onRefresh`로 다시 읽습니다. |
+| `/wallet?depositId=…` | [WalletView](./src/app/wallet/WalletView.tsx) | 부족분을 모의 충전한 후 `settlementHref`로 돌아갑니다. 같은 탭이면 수량만 복원하고 견적을 다시 확인합니다. |
+| `/donations/{donationId}` | [DonationView](./src/app/donations/%5BdonationId%5D/DonationView.tsx) | 기부한 물품·수수료·총액과 `proofs`에 연결된 증빙 네 종류를 표시합니다. 로그인 쿠키가 전달되도록 같은 출처의 이미지 주소를 사용하고 이미지 최적화 프록시를 거치지 않습니다. |
+
+1. 개인팟에서 전액 반환을 확인하고 새로고침 후 반환 버튼이 사라지는지 확인하세요. 기관팟은 위시리스트가 연결된 경우에만 물품 기부가 가능합니다.
+2. 시연 물품인 겨울 양말 세트 2개와 배달비(수수료)를 합하면 20,000P입니다. 한 개면 9,000P가 돌아오고 세 개면 9,000P가 추가로 필요합니다. 포인트는 모두 체험용입니다.
+3. 기부 후 내 신청 내역에서 **기부 내역·증빙 확인 → 기부 증빙 보기**로 다시 열 수 있습니다. 실제 결제, 배송, 세금 신고용 영수증은 제공하지 않습니다.
 
 ## S12 프론트 인계
 
@@ -144,6 +158,8 @@ S12는 기존 9개 테이블과 [팟 생성 마이그레이션](./supabase/migra
 
 S7~S9는 [출석·후기 마이그레이션](./supabase/migrations/20261219055126_pod_room_attendance_reviews.sql)의 `pod_activity` 함수와 `private.attendance_events`를 사용합니다. 테이블은 누적 10개입니다. 후기는 기존 신청에 저장합니다.
 
+S10~S11은 [정산 마이그레이션](./supabase/migrations/20261219060230_deposit_settlement_and_donation_proofs.sql)의 `settlement` 함수와 `private.items`, `private.donation_orders`를 사용합니다. 테이블은 누적 12개입니다. 기본 물품은 4개이며 시연 기관만 물품 목록이 미리 연결됩니다. 별도 테스트 DB의 시연 데이터에서 [정산 검증 SQL](./tests/settlement.sql)을 실행하면 검증 후 롤백합니다.
+
 `main`에 푸시하면 [GitHub Actions](./.github/workflows/deploy.yml)가 [운영 사이트](https://wimo-yapp14.vercel.app)에 앱을 배포합니다. DB 마이그레이션은 별도로 적용하세요. 운영 환경 변수는 Vercel 프로젝트의 Production에 설정합니다.
 
 ## 변경 사항 확인
@@ -159,5 +175,7 @@ npm run build
 팟 조회는 `PODS_TEST_ORIGIN=http://localhost:3000 node --test tests/pods.test.mjs`로 확인합니다. 비로그인 GET만 사용합니다. 모집 중인 데이터가 부족하면 해당 사례는 건너뜁니다.
 
 [신청 통합 테스트](./tests/participation.test.mjs)는 `PARTICIPATION_TEST_ORIGIN=http://localhost:3000 node --test tests/participation.test.mjs`로 실행합니다. 기본 검사는 미인증 거부와 잘못된 조회 조건만 확인합니다. 두 세션의 동시 신청과 중복 차감 방지까지 확인하려면 별도 테스트 DB에 연령 제한이 없고 최대 1명·잔여 1명·보증금 20,000P인 새 팟을 준비하세요. `PARTICIPATION_TEST_WRITE=1`과 `PARTICIPATION_TEST_POD_ID`에 해당 팟 UUID를 함께 설정하면 익명 계정 두 개와 충전·환불 요청·신청·예치 기록이 DB에 남습니다.
+
+`SETTLEMENT_TEST_ORIGIN=http://localhost:3000 node --test tests/settlement.test.mjs`는 비로그인 접근 차단을 확인합니다. 테스트용 기부 건의 `SETTLEMENT_TEST_DEPOSIT_ID`, `SETTLEMENT_TEST_DONATION_ID`, `SETTLEMENT_TEST_PROOF_ID`를 함께 지정하면 새 익명 계정 하나를 만들어 타인의 반환·기부·증빙 접근 차단도 검사합니다.
 
 프로덕션 빌드를 로컬에서 실행하려면 빌드 후 `npm start`를 사용하세요.
