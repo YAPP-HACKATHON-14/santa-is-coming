@@ -50,10 +50,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_history: {
+        Args: { p_cursor?: string; p_limit?: number; p_type?: string }
+        Returns: Json
+      }
       can_draft_as_org: { Args: Record<PropertyKey, never>; Returns: boolean }
+      cancel_application: {
+        Args: { p_application_id: string; p_key: string; p_pod_id: string }
+        Returns: Json
+      }
       create_pod: { Args: { p_input: Json; p_key: string }; Returns: Json }
       db_health: { Args: Record<PropertyKey, never>; Returns: boolean }
       managed_pods: { Args: { p_query: Json }; Returns: Json }
+      organization_action: {
+        Args: { p_action: string; p_key?: string; p_payload?: Json }
+        Returns: Json
+      }
       participation: {
         Args: { p_action: string; p_input?: Json; p_key?: string }
         Returns: Json
@@ -62,6 +74,7 @@ export type Database = {
         Args: { p_action: string; p_input: Json; p_key?: string; p_pod: string }
         Returns: Json
       }
+      public_profile: { Args: { p_profile_id: string }; Returns: Json }
       read_pods: {
         Args: {
           p_after?: string
