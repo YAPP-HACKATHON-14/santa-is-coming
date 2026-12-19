@@ -4,7 +4,7 @@ export default function Home() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[#083e33] px-6 py-12 text-center text-[#fff9e9]">
       <Image
-        src="/santa.svg"
+        src="/wemo_logo.svg"
         loading="eager"
         width={192}
         height={192}
