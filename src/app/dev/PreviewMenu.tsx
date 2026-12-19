@@ -47,6 +47,7 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
   {
     title: "보증금 정산과 기부", number: "S10–11",
     screens: [
+      ["봉사 완료 · 산타 선물 체험", "/santa", "welcome"],
       ["개인팟 보증금 반환", "/deposits/:id", "attended"],
       ["기관팟 물품 기부", "/deposits/:id", "donate"],
       ["기부 완료 · 증빙", "/donations/:id", "donated"],

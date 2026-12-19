@@ -67,7 +67,6 @@ export function example(scenario: Scenario): Session {
   const pods = previewDetails();
   const donating = scenario === "donate" || scenario === "donated" || scenario === "ledger" || scenario === "wishlist";
   const current = donating ? pods[4] : pods[0];
-  if (donating) current.wishlistEnabled = true;
   const now = Date.now();
   const day = 86_400_000;
   const attended = donating || scenario === "attended" || scenario === "reviewed";

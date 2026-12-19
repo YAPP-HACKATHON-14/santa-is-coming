@@ -125,7 +125,7 @@ export function previewDetails(): PodDetail[] {
       canManageAttendance: false,
       targetInfo: activity.targetInfo ?? null,
       safetyNotice: activity.safetyNotice ?? null,
-      wishlistEnabled: false,
+      wishlistEnabled: !!org,
     };
   });
 }
