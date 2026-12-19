@@ -50,7 +50,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_draft_as_org: { Args: Record<PropertyKey, never>; Returns: boolean }
+      create_pod: { Args: { p_input: Json; p_key: string }; Returns: Json }
       db_health: { Args: Record<PropertyKey, never>; Returns: boolean }
+      managed_pods: { Args: { p_query: Json }; Returns: Json }
       participation: {
         Args: { p_action: string; p_input?: Json; p_key?: string }
         Returns: Json
