@@ -106,6 +106,7 @@ export default function WalletView({
           )}
         </form>
       )}
+      <Link className={secondary + " mr-5"} href="/history">포인트 이력 보기</Link>
       <Link className={secondary} href="/applications">내 신청 내역 보기</Link>
     </>
   );
