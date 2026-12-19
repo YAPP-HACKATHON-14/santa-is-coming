@@ -8,6 +8,7 @@ import { browser } from "./session.mjs";
 const origin = env.ORG_TEST_ORIGIN?.trim().replace(/\/$/, "");
 const requests = "me/organization/requests";
 const verify = "me/organization/verify";
+const simulate = "me/organization/demo-approval";
 const wishlist = "me/organization/wishlist";
 const pending = "admin/organization-requests";
 const approve = id => pending + "/" + id + "/approve";
@@ -27,18 +28,18 @@ test("the public wishlist exercise opens without login or an application", { ski
   assert.doesNotMatch(html, /type="email"|one-time-code|141414/);
 });
 
-test("all six organization routes require a verified session", { skip: !origin }, async () => {
+test("all seven organization routes require a verified session", { skip: !origin }, async () => {
   const guest = browser(origin);
   const denied = await Promise.all([
     guest.post(requests, org, 401), guest.post(verify, { requestId: randomUUID(), code: "141414" }, 401),
-    guest.get(pending, 401), guest.post(approve(randomUUID()), undefined, 401),
+    guest.post(simulate, undefined, 401), guest.get(pending, 401), guest.post(approve(randomUUID()), undefined, 401),
     guest.get(wishlist, 401), guest.put(wishlist, clear, 401),
   ]);
   for (const result of denied) assert.equal(result.error.code, "UNAUTHENTICATED");
 });
 
-// Opt-in creates two QA profiles and one pending mock request, never an approval.
-test("mock email verification belongs to the applicant and never grants organization privileges", {
+// Opt-in creates two QA profiles and a personal demo organization.
+test("only the verified applicant can open a separate demo organization without operator privileges", {
   skip: !origin || env.ORG_TEST_WRITE !== "1",
 }, async () => {
   const applicant = browser(origin);
@@ -49,6 +50,10 @@ test("mock email verification belongs to the applicant and never grants organiza
     assert.equal(data.isOperator, false);
     assert.equal(data.orgStatus, "NONE");
   }
+  await applicant.post(simulate, undefined, 422, null);
+  await applicant.post(simulate, { organizationId: randomUUID() }, 422);
+  await applicant.post(simulate + "?requestId=" + randomUUID(), undefined, 422);
+  assert.equal((await applicant.post(simulate, undefined, 409)).error.code, "EMAIL_NOT_VERIFIED");
   await applicant.post(requests, org, 422, null);
   await applicant.post(requests, { ...org, isOperator: true }, 422);
   await applicant.post(requests, { ...org, email: "invalid" }, 422);
@@ -85,4 +90,17 @@ test("mock email verification belongs to the applicant and never grants organiza
     assert.equal((await user.get(wishlist, 403)).error.code, "ORG_NOT_APPROVED");
     assert.equal((await user.put(wishlist, clear, 403)).error.code, "ORG_NOT_APPROVED");
   }
+  assert.equal((await other.post(simulate, undefined, 409)).error.code, "EMAIL_NOT_VERIFIED");
+  const approvals = await Promise.all([randomUUID(), randomUUID()].map(k =>
+    applicant.post(simulate, undefined, 200, k)));
+  assert.deepEqual(approvals[0].data, approvals[1].data);
+  const active = (await applicant.get("me")).data;
+  assert.equal(active.orgStatus, "APPROVED");
+  assert.equal(active.isOperator, false);
+  assert.equal("o_" + active.organization.id, approvals[0].data.organizationId);
+  assert.equal(active.organization.name, "[체험] " + org.name);
+  assert.equal((await applicant.get(wishlist)).data.items.filter(item => item.selected).length, 0);
+  await applicant.get(pending, 403);
+  await other.get(wishlist, 403);
+  assert.equal((await other.get("me")).data.orgStatus, "NONE");
 });

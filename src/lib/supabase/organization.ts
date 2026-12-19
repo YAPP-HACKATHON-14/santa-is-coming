@@ -37,13 +37,15 @@ const wishlist = z.object({
     })),
   }),
 });
+const approval = z.object({ data: z.object({
+  organizationId: z.string().startsWith("o_"), orgStatus: z.literal("APPROVED"),
+}) });
 const results = {
   request: z.object({ data: z.object({ requestId: id, expiresAt: z.iso.datetime({ offset: true }) }) }),
   verify: z.object({ data: verified }),
   pending: z.object({ data: z.array(verified), nextCursor: id.nullable() }),
-  approve: z.object({ data: z.object({
-    organizationId: z.string().startsWith("o_"), orgStatus: z.literal("APPROVED"),
-  }) }),
+  approve: approval,
+  demo_approval: approval,
   wishlist,
   save_wishlist: wishlist,
 };
@@ -84,15 +86,15 @@ async function parseInput(request: Request, action: Action, requestId?: string):
   }
   if (query.size) return reject("INVALID_FIELD");
   if (action === "wishlist") return {};
-  if (action === "approve") {
-    const parsed = id.safeParse(requestId);
-    if (!parsed.success) return reject("NOT_FOUND");
+  if (action === "approve" || action === "demo_approval") {
     const reader = request.body?.getReader();
     if (reader && !(await reader.read()).done) {
       void reader.cancel().catch(() => {});
       return reject("INVALID_FIELD");
     }
-    return { requestId: parsed.data };
+    if (action === "demo_approval") return {};
+    const parsed = id.safeParse(requestId);
+    return parsed.success ? { requestId: parsed.data } : reject("NOT_FOUND");
   }
 
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
@@ -128,9 +130,10 @@ export async function organizationAction(request: Request, action: Action, reque
     if (input instanceof Response) return input;
 
     // The RPC checks the current operator flag or active membership before each action.
-    const { data, error } = await session.db.rpc("organization_action", {
-      p_action: action, p_payload: input, p_key: key,
-    }).abortSignal(AbortSignal.timeout(6000));
+    const rpc = action === "demo_approval"
+      ? session.db.rpc("approve_demo_organization")
+      : session.db.rpc("organization_action", { p_action: action, p_payload: input, p_key: key });
+    const { data, error } = await rpc.abortSignal(AbortSignal.timeout(6000));
     if (error) return unavailable();
     const failed = rpcError.safeParse(data);
     if (failed.success) return reject(failed.data.error.code);
