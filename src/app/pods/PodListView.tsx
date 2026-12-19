@@ -62,7 +62,7 @@ export function PodLabels({ pod, closed = false }: { pod: PodCard; closed?: bool
       </span>
       <span className="text-wemo-muted">{pod.neighborhood}</span>
       <span className="ml-auto text-wemo-primary">
-        {pod.hasApplied ? "신청 완료" : full && !closed ? "정원 마감" : label}
+        {pod.hasApplied && pod.status === "RECRUITING" ? "신청 완료" : full && !closed ? "정원 마감" : label}
       </span>
     </div>
   );
@@ -118,6 +118,12 @@ export default function PodListView({
           <Link href="/" className="py-3 text-sm font-bold text-wemo-primary">위모 시작하기</Link>
         )}
       </header>
+      {nickname && (
+        <nav aria-label="내 활동" className="flex justify-end gap-4 text-sm font-bold text-wemo-primary">
+          <Link className="py-3" href="/applications">내 신청 내역</Link>
+          <Link className="py-3" href="/wallet">포인트 지갑</Link>
+        </nav>
+      )}
       <h1 className="mt-7 text-[1.7rem] leading-tight font-extrabold tracking-tight">
         {region || "전체 동네"} 봉사팟
       </h1>
