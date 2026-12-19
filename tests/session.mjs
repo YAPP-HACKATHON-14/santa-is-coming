@@ -32,5 +32,7 @@ export function browser(origin) {
   return {
     get: (path, status = 200) => request(path, status, undefined, undefined, "GET"),
     post: (path, input, status, key = randomUUID()) => request(path, status, input, key, "POST"),
+    put: (path, input, status, key = randomUUID()) => request(path, status, input, key, "PUT"),
+    patch: (path, input, status, key = randomUUID()) => request(path, status, input, key, "PATCH"),
   };
 }
