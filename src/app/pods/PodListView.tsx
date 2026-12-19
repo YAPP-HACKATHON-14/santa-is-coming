@@ -119,15 +119,19 @@ export default function PodListView({
         )}
       </header>
       {nickname && (
-        <nav aria-label="내 활동" className="flex justify-end gap-4 text-sm font-bold text-wemo-primary">
+        <nav aria-label="내 활동" className="flex flex-wrap justify-end gap-x-4 text-sm font-bold text-wemo-primary">
           <Link className="py-3" href="/applications">내 신청 내역</Link>
+          <Link className="py-3" href="/my-pods">내가 만든 팟</Link>
           <Link className="py-3" href="/wallet">포인트 지갑</Link>
         </nav>
       )}
       <h1 className="mt-7 text-[1.7rem] leading-tight font-extrabold tracking-tight">
         {region || "전체 동네"} 봉사팟
       </h1>
-      <p className="mt-2 text-sm text-wemo-muted">위모 체험을 위한 예시 봉사팟이에요.</p>
+      <Link href="/pods/new" className="mt-4 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-wemo-gradient-soft px-4 py-3 font-bold">
+        <span>✨ AI로 봉사팟 만들기</span>
+        <span aria-hidden="true" className="text-xl">→</span>
+      </Link>
       <form
         role="search"
         className="mt-5 flex gap-2"

@@ -36,7 +36,7 @@ export default function PodDetailClient({ id }: { id: string }) {
         return;
       }
       const detail = result.data;
-      if (!detail.hasApplied) return setPod(detail);
+      if (!detail.hasApplied && !detail.canManageAttendance) return setPod(detail);
 
       // Reading the wallet can finalize recruitment and release held points.
       const expired = detail.status === "RECRUITING" && Date.parse(detail.recruitDeadline) <= Date.now();

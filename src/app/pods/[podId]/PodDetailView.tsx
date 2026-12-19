@@ -115,6 +115,17 @@ export default function PodDetailView({
               </nav>
             </section>
           )}
+          {pod.canManageAttendance && (
+            <section role="status" className="mb-4 rounded-2xl bg-wemo-card p-4">
+              <h2 className="font-bold text-wemo-primary">
+                {pod.status === "RECRUITING" ? "등록 완료 · 모집 중" : "내가 만든 팟"}
+              </h2>
+              {pod.organizerType === "ORGANIZATION"
+                ? <p className="mt-1 text-sm">기관 모집자는 보증금이 면제돼요.</p>
+                : balance != null && <p className="mt-1 text-sm">사용 가능 잔액 {points(balance)}</p>}
+              <Link href="/my-pods" className={secondary}>내가 만든 팟과 예치 내역 보기</Link>
+            </section>
+          )}
           <PodContent pod={pod} />
           <p className="mt-6 text-center text-sm text-wemo-muted">위모 체험용 봉사팟이에요. 실제 결제는 없어요.</p>
           {applicationLink && (
