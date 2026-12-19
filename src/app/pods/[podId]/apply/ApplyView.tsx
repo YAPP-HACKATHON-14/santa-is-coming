@@ -1,6 +1,6 @@
-import Link from "next/link";
+import { Button, ButtonLink } from "@/components/Button";
 import type { PodDetail } from "@/lib/api/pods";
-import { DepositGuide, points, primary } from "@/app/ParticipationView";
+import { DepositGuide, points } from "@/app/ParticipationView";
 import { PodTime } from "../../PodListView";
 
 type ApplyProps = {
@@ -39,10 +39,10 @@ export default function ApplyView({
       {canReview && <DepositGuide />}
       {error && <p role="alert" className="font-semibold text-wemo-primary">{error}</p>}
       {pod.eligibility === "AGE_RESTRICTED" && pod.ageLimit.type !== "NONE" && <p>{pod.ageLimit.reason}</p>}
-      {nextHref ? <Link href={nextHref} className={primary}>{nextLabel}</Link> : (
-        <button type="button" className={primary} disabled={busy} onClick={onApply}>
+      {nextHref ? <ButtonLink href={nextHref} className="w-full">{nextLabel}</ButtonLink> : (
+        <Button type="button" className="w-full" disabled={busy} onClick={onApply}>
           {busy ? "신청 중…" : retrying ? "다시 시도" : points(pod.depositPoints) + " 맡기고 신청하기"}
-        </button>
+        </Button>
       )}
     </>
   );

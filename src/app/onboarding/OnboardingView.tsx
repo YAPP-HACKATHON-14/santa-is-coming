@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Button } from "@/components/Button";
 import type { OnboardingForm } from "@/lib/api/onboarding";
 
 type OnboardingViewProps = {
@@ -56,7 +57,7 @@ export default function OnboardingView({
           </button>
           <span className="flex items-center gap-1.5 text-xl font-black">
             <Image src="/wemo_logo.svg" alt="" width={36} height={36} />
-            위모
+            WEMO
           </span>
           <span className="w-8 text-right text-sm font-semibold tabular-nums">
             {isRegion ? 1 : 2} / 2
@@ -139,13 +140,13 @@ export default function OnboardingView({
               {error.message}
             </p>
           )}
-          <button
+          <Button
             disabled={busy}
             type="submit"
-            className="mt-8 w-full rounded-xl bg-wemo-gradient-action py-4 font-bold text-wemo-on-primary hover:brightness-95 disabled:opacity-60"
+            className="mt-8 w-full"
           >
             {busy ? "저장 중…" : isRegion ? "다음" : "완료"}
-          </button>
+          </Button>
           {!isRegion && (
             <button
               type="button"

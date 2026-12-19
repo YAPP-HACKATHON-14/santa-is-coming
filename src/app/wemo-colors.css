@@ -49,7 +49,7 @@
   --color-wemo-coral-950: #481318;
 
   --color-wemo-ink: #1e1e1e;
-  --color-wemo-surface: #fffaf6;
+  --color-wemo-surface: #fefefe;
   --color-wemo-card: #ffffff;
   --color-wemo-border: #e9e0da;
   --color-wemo-muted: #6b625c;
@@ -87,11 +87,15 @@
     var(--color-wemo-orange-100) 50%,
     var(--color-wemo-coral-100) 100%
   );
-  --wemo-gradient-action: linear-gradient(
-    135deg,
-    var(--color-wemo-orange-700) 0%,
-    var(--color-wemo-primary) 100%
+  --wemo-gradient-action: radial-gradient(
+    ellipse at 50% 31%,
+    #328fff 0%,
+    #61a9ff 43%,
+    #b3d9ff 80%,
+    #effaff 100%
   );
+  --wemo-button-shadow: inset 0 0 9px 3px #edfaffcc, inset 0 1px 2px 1px #ffffff,
+    0 4px 21px -7px #388cff80;
 }
 
 @utility bg-wemo-gradient-brand {

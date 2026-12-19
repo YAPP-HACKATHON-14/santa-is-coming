@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { ButtonLink } from "@/components/Button";
 import type { PodDetail } from "@/lib/api/pods";
 import { PodLabels, PodTime } from "../PodListView";
-import { points, primary, secondary } from "@/app/ParticipationView";
+import { points, secondary } from "@/app/ParticipationView";
 
 type PodDetailViewProps = {
   pod: PodDetail | null;
@@ -119,7 +120,7 @@ export default function PodDetailView({
           <p className="mt-6 text-center text-sm text-wemo-muted">위모 체험용 봉사팟이에요. 실제 결제는 없어요.</p>
           {applicationLink && (
             <div className="sticky bottom-0 bg-wemo-surface py-3">
-              <Link className={primary} href={applicationLink.href}>{applicationLink.label}</Link>
+              <ButtonLink className="w-full" href={applicationLink.href}>{applicationLink.label}</ButtonLink>
             </div>
           )}
         </>
