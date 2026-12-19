@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/Button";
 import { WalletLink } from "@/components/WalletLink";
@@ -117,10 +116,7 @@ export default function PodListView({
   return (
     <main className="mx-auto min-h-dvh max-w-lg px-5 pt-5 pb-12 wrap-anywhere break-keep text-wemo-ink sm:pt-10">
       <header className="flex flex-wrap items-center justify-between gap-x-2">
-        <span className="flex shrink-0 items-center gap-1 text-xl font-black">
-          <Image src="/wemo_logo.svg" alt="" width={36} height={36} />
-          WEMO
-        </span>
+        <span className="text-xl font-black tracking-[0.12em]">WEMO</span>
         {balance !== null && (
           <nav aria-label="내 계정" className="-mr-2 flex items-center gap-1">
             <WalletLink balance={balance} />
