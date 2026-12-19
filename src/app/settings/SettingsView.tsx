@@ -2,74 +2,65 @@ import Link from "next/link";
 import { input, points, secondary } from "@/app/ParticipationView";
 import { Button, ButtonLink } from "@/components/Button";
 import type { ApiError, Me } from "@/lib/api/onboarding";
-import type { Challenge, OrgRequest } from "@/lib/api/organization";
+import type { OrgRequest } from "@/lib/api/organization";
 
 type Props = {
-  me: Me; form: OrgRequest; challenge: Challenge | null; code: string;
+  me: Me; form: OrgRequest;
   busy: boolean; retrying: boolean; error: ApiError | null;
-  onChange: (patch: Partial<OrgRequest>) => void; onCode: (value: string) => void;
-  onEdit: () => void; onSubmit: () => void; onRefresh: () => void;
+  onChange: (patch: Partial<OrgRequest>) => void;
+  onSubmit: () => void; onRefresh: () => void;
 };
 
 const fields = [
   ["name", "기관명", "위모 나눔센터", 80],
-  ["email", "기관 이메일", "wemo@example.com", 254],
+  ["email", "기관 이메일", "wemo@example.invalid", 254],
   ["neighborhood", "기관 동네", "성수동", 40],
   ["address", "기관 주소", "나눔센터 1층 교육실", 200],
 ] as const;
 
 function OrganizationForm({
-  form, challenge, code, busy, retrying, error, onSubmit, onChange, onCode, onEdit, onRefresh,
+  form, busy, retrying, error, onSubmit, onChange, onRefresh,
 }: Props) {
-  const expired = error?.code === "CODE_EXPIRED";
+  const alreadySubmitted = error?.code === "ALREADY_VERIFIED" || error?.code === "ALREADY_APPROVED";
+  const message = error?.code === "CODE_EXPIRED" || error?.code === "INVALID_CODE"
+    ? "모의 인증을 마치지 못했어요. 다시 신청해 주세요." : error?.message;
+
   return (
-    <form className="space-y-4" onSubmit={event => { event.preventDefault(); onSubmit(); }}>
-      {challenge ? (
-        <>
-          <p className="rounded-2xl bg-wemo-gold-50 p-4 text-sm leading-relaxed" role="status">
-            <strong className="block text-base">{form.email}</strong>
-            실제 메일은 발송되지 않아요. 시연용 인증 번호 <strong>141414</strong>를 입력해 주세요.
-            <span className="mt-1 block text-wemo-muted">
-              <time dateTime={challenge.expiresAt}>
-                {new Date(challenge.expiresAt).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Seoul" })}
-              </time>까지 유효해요.
-            </span>
-          </p>
-          <label className="block font-semibold">모의 인증 번호
-            <input className={input} inputMode="numeric" autoComplete="off" pattern="[0-9]{6}" required
-              placeholder="숫자 6자리" maxLength={6} value={code} disabled={busy || retrying || expired}
-              onChange={event => onCode(event.target.value.replace(/\D/g, ""))} />
-          </label>
-        </>
-      ) : (
-        <>
-          <p className="text-sm leading-relaxed text-wemo-muted">
-            모의 이메일 확인 후 운영자가 승인하면 기관팟을 만들 수 있어요. 실제 메일은 발송되지 않으니 가상 정보만 입력해 주세요.
-          </p>
+    <details className="rounded-2xl border border-wemo-border bg-wemo-card px-4">
+      <summary className="cursor-pointer py-4 font-bold">기관 승인 신청</summary>
+      <form className="space-y-4 pb-4" autoComplete="off" onSubmit={event => { event.preventDefault(); onSubmit(); }}>
+        <p className="text-sm leading-relaxed text-wemo-muted">
+          예시 정보로 신청할 수 있어요. 이메일 인증은 자동으로 처리되며 메일은 발송되지 않아요.
+          운영자가 승인하면 기관팟을 만들 수 있어요. 실제 개인정보는 입력하지 마세요.
+        </p>
+        <fieldset className="min-w-0 space-y-4" disabled={busy || retrying || alreadySubmitted}>
           {fields.map(([field, label, placeholder, maxLength]) => (
-            <label key={field} className="block font-semibold">{label}
-              <input className={input} name={field} type={field === "email" ? "email" : "text"}
-                value={form[field]} maxLength={maxLength} required autoComplete="off"
-                placeholder={placeholder} disabled={busy || retrying}
+            <label className="block font-semibold" key={field}>{label}
+              <input className={input} type={field === "email" ? "email" : "text"} required
+                value={form[field]} maxLength={maxLength} placeholder={placeholder}
                 onChange={event => onChange({ [field]: event.target.value })} />
             </label>
           ))}
-        </>
-      )}
-      {error && <p role="alert" className="text-wemo-primary">{error.message}</p>}
-      {error && ["ALREADY_APPROVED", "ALREADY_VERIFIED"].includes(error.code) ? (
-        <button className={secondary} type="button" onClick={onRefresh}>승인 상태 확인하기</button>
-      ) : (
-        <Button className="w-full" type="submit" disabled={busy || expired}>
-          {busy ? "처리 중…" : retrying ? "다시 시도" : challenge ? "인증하고 승인 신청하기" : "모의 인증 번호 받기"}
-        </Button>
-      )}
-      {challenge && (
-        <button className={secondary} type="button" disabled={busy || retrying} onClick={onEdit}>
-          기관 정보 수정 · 번호 다시 받기
-        </button>
-      )}
-    </form>
+        </fieldset>
+        {message && <p role="alert" className="text-wemo-primary">{message}</p>}
+        {alreadySubmitted ? (
+          <button className={secondary} type="button" onClick={onRefresh}>승인 상태 확인하기</button>
+        ) : (
+          <Button type="submit" className="w-full" disabled={busy}>
+            {busy ? "신청 중…" : retrying ? "다시 시도" : "모의 인증하고 승인 신청하기"}
+          </Button>
+        )}
+      </form>
+    </details>
+  );
+}
+
+export function OrganizationDemoLink() {
+  return (
+    <div className="space-y-3 rounded-2xl bg-wemo-gradient-soft p-4">
+      <p className="text-sm leading-relaxed">신청이나 승인 없이 기관에서 필요한 기부 물품을 직접 골라 보세요.</p>
+      <ButtonLink href="/settings/organization-demo" className="w-full">기관 담당자 체험하기</ButtonLink>
+    </div>
   );
 }
 
@@ -93,6 +84,7 @@ export default function SettingsView(props: Props) {
       </nav>
       <section className="space-y-3">
         <h2 className="text-xl font-extrabold">기관 담당자</h2>
+        {me.orgStatus !== "APPROVED" && <OrganizationDemoLink />}
         {me.orgStatus === "APPROVED" && me.organization ? (
           <>
             <div className="space-y-1 rounded-2xl bg-wemo-gold-50 p-4">

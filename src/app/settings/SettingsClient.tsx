@@ -5,36 +5,24 @@ import { ParticipationView, RequestState } from "@/app/ParticipationView";
 import { useParticipationData } from "@/hooks/useParticipation";
 import { usePodActivityWrite } from "@/hooks/usePodActivityWrite";
 import { getMe, type Me } from "@/lib/api/onboarding";
-import {
-  requestOrganization, verifyOrganization, type Challenge, type OrgRequest, type PendingOrg,
-} from "@/lib/api/organization";
-import SettingsView from "./SettingsView";
+import { organizationApplication, type OrgRequest, type PendingOrg } from "@/lib/api/organization";
+import SettingsView, { OrganizationDemoLink } from "./SettingsView";
 
 function Settings({ me, refresh }: { me: Me; refresh: () => void }) {
-  const [form, setForm] = useState<OrgRequest>({ name: "", email: "", neighborhood: me.region, address: "" });
-  const [challenge, setChallenge] = useState<Challenge | null>(null);
-  const [code, setCode] = useState("");
-  const issue = usePodActivityWrite<Challenge>();
-  const verify = usePodActivityWrite<PendingOrg>();
-  const { busy, error, retrying } = challenge ? verify : issue;
+  const [form, setForm] = useState<OrgRequest>({
+    name: "위모 나눔센터", email: "wemo@example.invalid", neighborhood: me.region, address: "나눔센터 1층 교육실",
+  });
+  const { submit, busy, error, retrying, clearError } = usePodActivityWrite<PendingOrg>();
 
   async function onSubmit() {
-    if (challenge) {
-      const result = await verify.submit(key => verifyOrganization(challenge.requestId, code, key));
-      if (result) refresh();
-    } else {
-      const result = await issue.submit(key => requestOrganization(form, key));
-      if (result) setChallenge(result);
-    }
+    const result = await submit(organizationApplication(form));
+    if (result) refresh();
   }
 
   return (
     <SettingsView
-      me={me} form={form} code={code} challenge={challenge}
-      busy={busy} error={error} retrying={retrying}
-      onChange={patch => { setForm({ ...form, ...patch }); issue.clearError(); }}
-      onCode={value => { setCode(value); verify.clearError(); }}
-      onEdit={() => { setCode(""); setChallenge(null); verify.clearError(); }}
+      me={me} form={form} busy={busy} error={error} retrying={retrying}
+      onChange={patch => { setForm({ ...form, ...patch }); clearError(); }}
       onSubmit={onSubmit} onRefresh={refresh}
     />
   );
@@ -47,6 +35,9 @@ export default function SettingsClient() {
       {result && "data" in result
         ? <Settings me={result.data} refresh={onRetry} />
         : <RequestState error={result?.error} onRetry={onRetry} />}
+      {result && "error" in result && ["UNAUTHENTICATED", "PROFILE_INCOMPLETE"].includes(result.error.code) && (
+        <OrganizationDemoLink />
+      )}
     </ParticipationView>
   );
 }

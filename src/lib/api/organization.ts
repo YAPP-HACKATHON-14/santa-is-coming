@@ -17,12 +17,23 @@ function json(key: string, data: object) {
   };
 }
 
-export function requestOrganization(input: OrgRequest, key: string) {
-  return request<Challenge>(organization + "/requests", { method: "POST", ...json(key, input) });
-}
-
-export function verifyOrganization(requestId: string, code: string, key: string) {
-  return request<PendingOrg>(organization + "/verify", { method: "POST", ...json(key, { requestId, code }) });
+// The retry hook retains this closure and its key. Once issued, retry only
+// confirmation for the same application, even if the last response was lost.
+export function organizationApplication(input: OrgRequest) {
+  let requestId: string | undefined;
+  return async (key: string) => {
+    if (!requestId) {
+      const result = await request<Challenge>(organization + "/requests", {
+        method: "POST", ...json(key, input),
+      });
+      if ("error" in result) return result;
+      requestId = result.data.requestId;
+    }
+    // This is the hackathon email simulation. Only an operator can grant access.
+    return request<PendingOrg>(organization + "/verify", {
+      method: "POST", ...json(key + ":verify", { requestId, code: "141414" }),
+    });
+  };
 }
 
 export function getPendingOrgs(signal: AbortSignal, cursor?: string) {
