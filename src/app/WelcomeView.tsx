@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { ChristmasGift } from "@/components/ChristmasGift";
 import { VolunteerStats } from "./VolunteerStats";
@@ -24,12 +23,9 @@ function Invitation({ firstVisit }: WelcomeProps) {
   return (
     <div className="bg-linear-to-b from-wemo-blue-50 via-wemo-surface to-wemo-surface">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
-        <span className="text-lg font-black tracking-[0.075em] sm:text-xl">WEMO <span className="text-sm font-bold tracking-tight text-wemo-muted">(위모)</span></span>
-        <nav className="flex items-center gap-2 text-[0.8125rem] font-bold min-[360px]:gap-4 min-[360px]:text-sm sm:gap-6 sm:text-base" aria-label="위모 소개">
+        <span className="text-lg font-black tracking-[0.075em] sm:text-xl">WEMO</span>
+        <nav className="flex items-center text-[0.8125rem] font-bold min-[360px]:text-sm sm:text-base" aria-label="위모 소개">
           <a className="py-3 hover:underline" href="#how">참여 방법</a>
-          <Link className="inline-flex min-h-11 items-center gap-1.5 text-wemo-coral-800 hover:underline" href="/santa">
-            <ChristmasGift className="size-6" />선물 체험하기
-          </Link>
         </nav>
       </header>
       <section className="mx-auto grid max-w-xl justify-items-center gap-y-6 px-5 pt-6 text-center sm:px-8 md:max-w-6xl md:grid-cols-[45fr_55fr] md:items-center md:justify-items-start md:gap-x-6 md:gap-y-8 md:py-14 md:text-left">

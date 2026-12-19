@@ -56,7 +56,7 @@ USE_MOCK_DATA=true
 
 - **내 위치로 설정하기**는 모의 기능입니다. 위치 권한을 요청하지 않고 항상 성수동을 선택합니다. 추천 동네는 성수동·송정동·화양동·자양동이며 다른 동네도 직접 입력할 수 있습니다.
 
-- [홈](http://localhost:3000)은 첫 방문에 [크리스마스 소개](./src/app/WelcomeView.tsx)를 표시합니다. [통계 카드](./src/app/VolunteerStats.tsx) 아래에서 출처를 펼쳐 볼 수 있습니다. 상단 ‘참여 방법’을 누르면 [봉사 참여 8단계](./src/app/VolunteerJourney.tsx)로 이동합니다. 페이지 하단의 ‘카카오로 시작하기’는 별도 인증 없이 [온보딩](http://localhost:3000/onboarding)으로 이동합니다. 오른쪽 위 ‘선물 체험하기’는 로그인 없이 예시 기관팟에서 시작합니다.
+- [홈](http://localhost:3000)은 첫 방문에 [크리스마스 소개](./src/app/WelcomeView.tsx)를 표시합니다. [통계 카드](./src/app/VolunteerStats.tsx) 아래에서 출처를 펼쳐 볼 수 있습니다. 상단 ‘참여 방법’을 누르면 [봉사 참여 8단계](./src/app/VolunteerJourney.tsx)로 이동합니다. 페이지 하단의 ‘카카오로 시작하기’는 별도 인증 없이 [온보딩](http://localhost:3000/onboarding)으로 이동합니다.
 - 기존 사용자는 동네 홈으로 바로 진입합니다. 상단 WEMO 글자를 누르면 세션을 유지한 채 [서비스 소개](http://localhost:3000/about)를 다시 볼 수 있습니다. 목업의 ‘참여 방법 · 8단계’는 이 소개 화면의 `#how` 영역을 엽니다.
 - [useOnboarding](./src/hooks/useOnboarding.ts)이 `step`과 `form`, `busy`, `error`를 관리합니다. View에서는 `onChange`, `onBack`, `onNext`, `onSubmit(false)`(완료), `onSubmit(true)`(동네만 저장)를 유지하세요.
 - 동네를 비워 두고 다음을 눌러 오류를 확인합니다. 프로필 단계에서 재능을 21자로 입력하면 입력을 유지하며 오류가 표시됩니다. 두 번 눌러도 저장 중에는 재제출되지 않습니다. 완료하거나 건너뛴 뒤 홈을 새로고침하면 동네와 닉네임이 복원됩니다. 상세에서 시작한 경우 `/onboarding?podId=…`로 이동한 뒤 저장하면 해당 팟 상세로 돌아갑니다.
