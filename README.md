@@ -2,7 +2,7 @@
 
 혼자 봉사에 나서기 망설여지는 사람이 동네 이웃과 크리스마스 봉사팟에 참여하는 웹앱입니다. 화면과 API를 하나의 Next.js App Router 프로젝트에서 개발합니다.
 
-**[배포 사이트](https://wimo-yapp14.vercel.app)** · S1 온보딩과 내 동네 복원, [S2 봉사팟 목록](https://wimo-yapp14.vercel.app/pods?region=)과 S3 상세 조회를 지원합니다. 기획한 기능과 개발 진행 상황은 아래 문서에서 구분해 확인하세요.
+**[배포 사이트](https://wimo-yapp14.vercel.app)** · [전체 동네 봉사팟](https://wimo-yapp14.vercel.app/pods?region=)에서 원하는 팟을 고르고 모의 본인인증, 포인트 충전, 보증금 예치와 신청을 체험할 수 있습니다. 이름과 생년월일은 가상 정보로 입력하세요. 실제 결제는 없습니다.
 
 | 필요한 정보 | 읽을 문서 |
 | --- | --- |
@@ -31,15 +31,33 @@ npm run dev
 
 - [홈](http://localhost:3000)의 `src/app/HomeView.tsx`에서 시작해 [온보딩](http://localhost:3000/onboarding)의 [OnboardingView.tsx](./src/app/onboarding/OnboardingView.tsx)로 이동합니다. 카카오 버튼은 체험용 링크입니다.
 - [useOnboarding](./src/hooks/useOnboarding.ts)이 `step`과 `form`, `busy`, `error`를 관리합니다. View에서는 `onChange`, `onBack`, `onNext`, `onSubmit(false)`(완료), `onSubmit(true)`(동네만 저장)를 유지하세요.
-- 동네를 비워 두고 다음을 눌러 오류를 확인합니다. 프로필 단계에서 재능을 21자로 입력하면 입력을 유지하며 오류가 표시됩니다. 두 번 눌러도 저장 중에는 재제출되지 않습니다. 완료하거나 건너뛴 뒤 홈을 새로고침하면 동네와 닉네임이 복원됩니다.
+- 동네를 비워 두고 다음을 눌러 오류를 확인합니다. 프로필 단계에서 재능을 21자로 입력하면 입력을 유지하며 오류가 표시됩니다. 두 번 눌러도 저장 중에는 재제출되지 않습니다. 완료하거나 건너뛴 뒤 홈을 새로고침하면 동네와 닉네임이 복원됩니다. 상세에서 시작한 경우 `/onboarding?podId=…`로 이동한 뒤 저장하면 해당 팟 상세로 돌아갑니다.
 - 첫 방문을 다시 시험하려면 별도 브라우저 프로필을 사용하세요. 익명 계정은 사이트 데이터 삭제 후 복구할 수 없습니다. 사진 업로드는 후속 작업입니다.
 
 ## S2·S3 프론트 인계
 
 - S2는 홈에서 ‘봉사팟 먼저 둘러보기’를 누르거나 [전체 동네](http://localhost:3000/pods?region=)로 들어갑니다. 온보딩을 마치면 홈에서 내 동네부터 보여 줍니다. 검색으로 프로필이 바뀌지는 않습니다.
 - [PodListView.tsx](./src/app/pods/PodListView.tsx)는 `regionInput`, `onRegionChange`, `onSearch`, `onAllRegions`, `onFilter`, `onMore`, `onRetry`와 `detailHref`를 유지하세요. 성수동에서 기관팟과 개인팟을 전환하고, 없는 동네를 검색해 빈 상태를 확인하세요. 전체 동네는 6개씩 읽습니다. 로딩과 재시도 시 이전 페이지를 유지합니다.
-- S3는 카드에서 `/pods/[podId]`로 이동합니다. [PodDetailView.tsx](./src/app/pods/%5BpodId%5D/PodDetailView.tsx)는 `pod`, `loading`, `notFound`, `error`, `onRetry`, `backHref`를 사용합니다. 목록으로 돌아오면 검색 조건이 유지됩니다. [잘못된 주소](http://localhost:3000/pods/not-found)와 조회 실패 안내를 구분하세요.
-- 두 화면 모두 [조회 API](./docs/API.md#b-팟-탐색)에 연결했습니다. 시연용 8건은 연남동·망원동·잠실동·성수동에 개인팟과 기관팟 각 1건입니다. 마감 시간이 지나면 목록에서 빠집니다. 정원과 포인트는 예시이며 지원·예치·실제 결제는 동작하지 않습니다.
+- S3는 카드에서 `/pods/[podId]`로 이동합니다. [PodDetailView.tsx](./src/app/pods/%5BpodId%5D/PodDetailView.tsx)는 `pod`, `loading`, `notFound`, `error`, `onRetry`, `backHref`를 사용합니다. 신청 버튼은 `applicationLink`가 있을 때만 표시하고, 신청을 마치면 접수 결과와 `balance`를 보여 주세요. 목록으로 돌아오면 검색 조건이 유지됩니다. [잘못된 주소](http://localhost:3000/pods/not-found)와 조회 실패 안내를 구분하세요.
+- 두 화면 모두 [조회 API](./docs/API.md#b-팟-탐색)에 연결했습니다. 시연용 8건은 연남동·망원동·잠실동·성수동에 개인팟과 기관팟 각 1건입니다. 마감 시간이 지나면 목록에서 빠집니다. 정원과 포인트는 시연용입니다. 신청·예치가 DB에 저장되므로 개인 계정의 기록과 구분해 테스트하세요.
+
+## S4~S6 프론트 인계
+
+[지원과 포인트 API](./docs/API.md#d-지원과-포인트)는 [호출 함수](./src/lib/api/participation.ts)와 [참여 훅](./src/hooks/useParticipation.ts)을 통해 연결합니다. 디자인 작업은 아래 View와 [공통 표시 영역](./src/app/ParticipationView.tsx)에서 진행하세요. `busy` 중에는 연속 제출을 막고 `retrying`이면 기존 입력과 요청 키로 재시도합니다. 로딩·오류·재시도·동네 설정 안내와 보증금 안내를 유지하세요.
+
+| 화면과 경로 | 디자인 파일 | 유지할 동작 |
+| --- | --- | --- |
+| S4 `/verify?podId=…` | [VerifyView](./src/app/verify/VerifyView.tsx) | `name`·`birthDate`, `onNameChange`·`onDateChange`·`onSubmit`을 연결합니다. 이미 인증했으면 팟 신청 확인으로, 팟 ID 없이 들어왔으면 지갑으로 갑니다. |
+| S5 `/wallet?podId=…` | [WalletView](./src/app/wallet/WalletView.tsx) | `balance`·`held`·`shortfall`을 구분합니다. `onModeChange`·`onAmountChange`·`onSubmit`, `verifyHref`·`applyHref`·`blockedReason`에 따른 이동과 차단을 유지하세요. |
+| S6 `/pods/[podId]/apply` | [ApplyView](./src/app/pods/%5BpodId%5D/apply/ApplyView.tsx) | `pod.depositPoints`와 `balance`를 비교한 결과를 표시합니다. `nextHref`가 있으면 `nextLabel` 링크를, 없으면 `onApply` 버튼을 사용하세요. |
+| [내 신청 내역](http://localhost:3000/applications) | [ApplicationsView](./src/app/applications/ApplicationsView.tsx) | `items`에서 팟 상태와 예치 상태를 함께 보여 줍니다. 빈 목록, 상세 링크, `hasMore`·`onMore`를 유지하세요. 자진 취소는 미지원입니다. |
+
+**화면 확인 순서**
+
+1. 온보딩을 마치고 내 신청 내역의 빈 상태를 확인하세요. 연령 제한이 없는 모집 중 팟에서 신청을 시작하고 S4에 제공된 가상 정보로 인증합니다.
+2. S6에서 부족분을 확인하고 S5로 이동합니다. 0원은 제출되지 않아야 합니다. 부족분을 모의 충전하면 ‘신청 계속하기’가 표시됩니다. 환불 요청은 기록만 남고 잔액을 바꾸지 않습니다.
+3. S6에서 보증금을 맡기고 신청합니다. 두 번 눌러도 신청은 한 건입니다. 상세의 ‘신청 완료 · 성사 대기’와 잔액, 내 신청 내역의 ‘예치 중’을 확인하세요.
+4. 마감 후 해당 팟 예치자가 지갑·내 정보·내 신청 중 하나를 조회하면 DB가 성사를 판정합니다. 미달이면 내 신청에 모집 취소와 반환 완료가 표시됩니다. 성사된 팟의 방은 후속 범위입니다.
 
 ## 개발 시작점
 
@@ -65,13 +83,13 @@ Tailwind는 Turbopack에 연결되어 있습니다. JSX의 `className`에 필요
 
 ## Supabase 연결
 
-처음 진입해 폼을 보는 데는 DB 설정이 필요 없습니다. 저장·복원까지 확인하려면 익명 로그인을 켠 Supabase 프로젝트와 `profiles` 마이그레이션이 필요합니다. 서버에서 DB를 사용할 때만 Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key를 확인해 프로젝트 루트의 `.env.local`에 각각 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요.
+처음 진입해 폼을 보는 데는 DB 설정이 필요 없습니다. 저장·복원까지 확인하려면 익명 로그인을 켠 Supabase 프로젝트와 아래 마이그레이션 전체가 필요합니다. 서버에서 DB를 사용할 때만 Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key를 확인해 프로젝트 루트의 `.env.local`에 각각 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요.
 
 - [createPublicDbClient](./src/lib/supabase/server.ts)는 DB 상태 확인과 비로그인 팟 조회에 사용합니다. 권한은 로그인하지 않은 `anon`입니다. 사용자별 조회·저장에는 검증된 세션이 필요합니다. 관리자 키나 DB 비밀번호를 넣지 마세요.
 - [로컬 DB 상태](http://localhost:3000/api/health/db)는 Postgres의 `db_health()`를 호출합니다. 성공하면 HTTP 200과 `{"status":"ok"}`, 설정 누락 또는 연결 실패 시 HTTP 503과 `{"status":"unavailable"}`을 반환합니다.
 - SQL 변경은 [supabase/migrations](./supabase/migrations)에 기록하세요. 새 테이블은 접근 권한과 RLS 정책을 함께 검토하고, 스키마 변경 후 [DB 타입](./src/lib/supabase/database.types.ts)을 다시 생성하세요.
 
-팟 조회는 `profiles`와 비공개 테이블 5개, `read_pods` 함수까지 적용된 DB를 사용합니다. 공용 DB에는 이미 적용했습니다. 별도 테스트 DB에서만 [시연 SQL](./supabase/fixtures/preview_pods.sql)의 두 자리표시자를 서로 다른 테스트 프로필 ID로 바꾸고 실행하세요. 이어서 [권한 검증 SQL](./tests/pod-access.sql)을 통째로 실행하면 임시 신청을 롤백합니다. 실제 ID를 파일에 저장하거나 커밋하지 마세요.
+S1~S6에서는 `profiles`와 비공개 테이블 8개(누적 9개), `read_pods`와 `participation` 함수를 사용합니다. `GET /api/me`와 온보딩 저장도 `participation`이 필요합니다. 별도 테스트 DB에서만 [시연 SQL](./supabase/fixtures/preview_pods.sql)의 두 자리표시자를 서로 다른 테스트 프로필 ID로 바꾸고 실행하세요. 이어서 [권한 검증 SQL](./tests/pod-access.sql)을 통째로 실행하면 임시 신청을 롤백합니다. 실제 ID를 파일에 저장하거나 커밋하지 마세요.
 
 `main`에 푸시하면 [GitHub Actions](./.github/workflows/deploy.yml)가 [운영 사이트](https://wimo-yapp14.vercel.app)에 앱을 배포합니다. DB 마이그레이션은 별도로 적용하세요. 운영 환경 변수는 Vercel 프로젝트의 Production에 설정합니다.
 
@@ -86,5 +104,7 @@ npm run build
 로컬 서버를 켠 상태에서 `ONBOARDING_TEST_ORIGIN=http://localhost:3000 node --test tests/onboarding.test.mjs`를 실행하면 세션과 입력 거절을 확인합니다. 앞에 `ONBOARDING_TEST_WRITE=1`을 추가하면 연결된 Supabase에 실제 익명 테스트 계정 두 개와 테스트 프로필을 만들고 재시도·복원도 확인합니다.
 
 팟 조회는 `PODS_TEST_ORIGIN=http://localhost:3000 node --test tests/pods.test.mjs`로 확인합니다. 비로그인 GET만 사용합니다. 모집 중인 데이터가 부족하면 해당 사례는 건너뜁니다.
+
+[신청 통합 테스트](./tests/participation.test.mjs)는 `PARTICIPATION_TEST_ORIGIN=http://localhost:3000 node --test tests/participation.test.mjs`로 실행합니다. 기본 검사는 미인증 거부와 잘못된 조회 조건만 확인합니다. 두 세션의 동시 신청과 중복 차감 방지까지 확인하려면 별도 테스트 DB에 연령 제한이 없고 최대 1명·잔여 1명·보증금 20,000P인 새 팟을 준비하세요. `PARTICIPATION_TEST_WRITE=1`과 `PARTICIPATION_TEST_POD_ID`에 해당 팟 UUID를 함께 설정하면 익명 계정 두 개와 충전·환불 요청·신청·예치 기록이 DB에 남습니다.
 
 프로덕션 빌드를 로컬에서 실행하려면 빌드 후 `npm start`를 사용하세요.
