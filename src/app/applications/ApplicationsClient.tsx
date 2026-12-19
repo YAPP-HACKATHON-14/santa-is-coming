@@ -6,7 +6,7 @@ import { cancelApplication, type CancelledApplication } from "@/lib/api/account-
 import { usePodHistory } from "@/hooks/usePodHistory";
 import { podActivityLink } from "@/lib/api/pod-links";
 import { getApplications } from "@/lib/api/participation";
-import { ParticipationView, RequestState } from "../ParticipationView";
+import { PodHistoryView } from "@/components/PodHistoryView";
 import ApplicationsView from "./ApplicationsView";
 
 export default function ApplicationsClient() {
@@ -24,7 +24,7 @@ export default function ApplicationsClient() {
     }
   }
   return (
-    <ParticipationView title="내 신청 내역">
+    <PodHistoryView tab="applications" loading={loading} error={error} onRetry={onRetry}>
       {(!loading && !error || items.length > 0) && (
         <ApplicationsView
           items={items.map(item => {
@@ -38,7 +38,6 @@ export default function ApplicationsClient() {
           hasMore={hasMore} onMore={onMore}
         />
       )}
-      {(loading || error) && <RequestState error={error ?? undefined} onRetry={onRetry} />}
-    </ParticipationView>
+    </PodHistoryView>
   );
 }

@@ -64,7 +64,10 @@ export function useOnboarding() {
     // Start a fresh request so the server sees the new HttpOnly session cookie.
     const query = new URLSearchParams(window.location.search);
     const podId = safePodId(query.get("podId"));
-    window.location.replace(podId ? "/pods/" + podId : query.get("intent") === "create" ? "/pods/new" : "/");
+    const intent = query.get("intent");
+    const next = intent === "applications" || intent === "my-pods" ? "/" + intent
+      : intent === "create" ? "/pods/new" : "/";
+    window.location.replace(podId ? "/pods/" + podId : next);
   }
 
   return { step, form, error, busy, onChange, onBack, onNext, onSubmit };
