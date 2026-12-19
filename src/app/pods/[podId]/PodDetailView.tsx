@@ -32,7 +32,9 @@ function PodContent({ pod }: { pod: PodDetail }) {
         <h1 className="mt-4 text-[1.65rem] leading-tight font-extrabold tracking-tight">{pod.title}</h1>
         <p className="mt-3 text-sm">
           <span className="mr-2 text-wemo-muted">모집자</span>
-          <strong>{pod.organizer.nickname}</strong>
+          <Link className="font-bold underline underline-offset-4" href={"/profiles/" + encodeURIComponent(pod.organizer.id)}>
+            {pod.organizer.nickname} 프로필
+          </Link>
         </p>
       </header>
 

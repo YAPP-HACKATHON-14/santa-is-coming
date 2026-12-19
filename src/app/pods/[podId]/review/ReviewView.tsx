@@ -69,7 +69,7 @@ export function ReviewForm({ title, target, body, length, valid, busy, retrying,
         <p id="review-length" className={"mt-2 text-right text-sm " + (length > 500 ? "text-wemo-primary" : "text-wemo-muted")}>{length} / 500자</p>
       </div>
       <p id="review-hint" className="text-sm leading-relaxed text-wemo-muted">
-        후기는 팟마다 한 번만 남길 수 있고 추후 모집자 프로필에 공개될 수 있어요. 실명이나 연락처 등 개인정보는 적지 말아 주세요.
+        후기는 팟마다 한 번만 남길 수 있어요. 작성자 닉네임과 후기가 모집자 또는 기관의 공개 프로필에 표시돼요. 실명이나 연락처 등 개인정보는 적지 말아 주세요.
       </p>
       {error && <p className="font-semibold text-wemo-primary" role="alert">{error.message}</p>}
       {duplicate ? <Button className="w-full" type="button" onClick={onRefresh}>내 후기 불러오기</Button> : (
