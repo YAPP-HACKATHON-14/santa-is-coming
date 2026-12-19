@@ -54,6 +54,10 @@ export type Database = {
         Args: { p_cursor?: string; p_limit?: number; p_type?: string }
         Returns: Json
       }
+      approve_demo_organization: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       can_draft_as_org: { Args: Record<PropertyKey, never>; Returns: boolean }
       cancel_application: {
         Args: { p_application_id: string; p_key: string; p_pod_id: string }
