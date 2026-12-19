@@ -1,0 +1,16 @@
+import type { Metadata } from "next";
+import "./globals.css";
+
+export const metadata: Metadata = {
+  title: "산타가 간다",
+  description: "크리스마스에 동네 이웃과 함께하는 봉사 모임",
+  icons: { icon: "/santa.svg" },
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="ko">
+      <body>{children}</body>
+    </html>
+  );
+}
