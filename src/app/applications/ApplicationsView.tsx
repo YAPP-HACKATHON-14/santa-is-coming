@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { PodActivityLink } from "@/lib/api/pod-links";
 import type { Application } from "@/lib/api/participation";
 import { points, secondary } from "../ParticipationView";
 import { PodTime } from "../pods/PodListView";
@@ -13,16 +14,16 @@ const podLabels = {
 };
 
 export default function ApplicationsView({ items, hasMore, onMore }: {
-  items: Application[]; hasMore: boolean; onMore: () => void;
+  items: (Application & { activity: PodActivityLink })[]; hasMore: boolean; onMore: () => void;
 }) {
   return (
     <>
       <Link className={secondary} href="/wallet">포인트 지갑 보기</Link>
       {items.length ? (
         <ul className="space-y-3">
-          {items.map(({ applicationId, status, pod, deposit }) => (
-            <li key={applicationId}>
-              <Link href={"/pods/" + encodeURIComponent(pod.id)} className="block space-y-2 rounded-2xl border border-wemo-border bg-wemo-card p-5">
+          {items.map(({ applicationId, status, pod, deposit, activity }) => (
+            <li key={applicationId} className="overflow-hidden rounded-2xl border border-wemo-border bg-wemo-card">
+              <Link href={"/pods/" + encodeURIComponent(pod.id)} className="block space-y-2 p-5">
                 <p className="text-sm font-bold text-wemo-primary">
                   {status === "CANCELLED" ? "신청 취소" : podLabels[pod.status]}
                 </p>
@@ -32,6 +33,11 @@ export default function ApplicationsView({ items, hasMore, onMore }: {
                   보증금 {points(deposit.amount)} · {depositLabels[deposit.status]}
                 </p>
               </Link>
+              {activity && (
+                <Link href={activity.href} className={secondary + " w-full bg-wemo-orange-50 py-3"}>
+                  {activity.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

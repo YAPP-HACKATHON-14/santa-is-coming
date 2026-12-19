@@ -3,11 +3,14 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getPod, type PodDetail } from "@/lib/api/pods";
+import { podActivityLink } from "@/lib/api/pod-links";
 import { getWallet, withPod } from "@/lib/api/participation";
 import PodDetailView from "./PodDetailView";
 
 function applicationLink(pod: PodDetail | null) {
-  if (!pod || pod.hasApplied || pod.status !== "RECRUITING") return null;
+  if (!pod) return null;
+  if (pod.hasApplied || pod.canManageAttendance) return podActivityLink(pod, pod.canManageAttendance);
+  if (pod.status !== "RECRUITING") return null;
   switch (pod.eligibility) {
     case "LOGIN_REQUIRED": return { href: withPod("/onboarding", pod.id), label: "위모 시작하고 신청하기" };
     case "NEEDS_VERIFICATION": return { href: withPod("/verify", pod.id), label: "본인인증하고 신청하기" };
@@ -38,13 +41,14 @@ export default function PodDetailClient({ id, preview }: { id: string; preview: 
       const detail = result.data;
       if (!detail.hasApplied && !detail.canManageAttendance) return setPod(detail);
 
-      // Reading the wallet can finalize recruitment and release held points.
-      const expired = detail.status === "RECRUITING" && Date.parse(detail.recruitDeadline) <= Date.now();
-      if (!expired) setPod(detail);
+      // Wallet reads advance due recruitment and attendance. Use the DB's resulting state.
+      const refresh = (detail.status === "RECRUITING" && Date.parse(detail.recruitDeadline) <= Date.now())
+        || detail.status === "CONFIRMED" || detail.status === "AWAITING_ATTENDANCE";
+      if (!refresh) setPod(detail);
       const wallet = await getWallet(signal);
       if (signal.aborted) return;
       if ("data" in wallet) setBalance(wallet.data.pointBalance);
-      if (!expired) return;
+      if (!refresh) return;
       if ("error" in wallet) return setError(wallet.error.message);
       const updated = await getPod(id, signal);
       if (signal.aborted) return;

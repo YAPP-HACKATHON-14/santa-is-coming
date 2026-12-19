@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { PodActivityLink } from "@/lib/api/pod-links";
 import type { ManagedPod } from "@/lib/api/pod-creation";
 import { points, secondary } from "../ParticipationView";
 import { PodLabels, PodTime } from "../pods/PodListView";
@@ -8,7 +9,7 @@ const statusLabels = {
 };
 
 export default function ManagedPodsView({ items, hasMore, onMore }: {
-  items: ManagedPod[]; hasMore: boolean; onMore: () => void;
+  items: (ManagedPod & { activity: PodActivityLink })[]; hasMore: boolean; onMore: () => void;
 }) {
   return (
     <>
@@ -18,10 +19,10 @@ export default function ManagedPodsView({ items, hasMore, onMore }: {
       </nav>
       {items.length ? (
         <ul className="space-y-3">
-          {items.map(({ pod, deposit }) => (
-            <li key={pod.id}>
+          {items.map(({ pod, deposit, activity }) => (
+            <li key={pod.id} className="overflow-hidden rounded-2xl border border-wemo-border bg-wemo-card">
               <Link href={"/pods/" + encodeURIComponent(pod.id)}
-                className="block space-y-2 rounded-2xl border border-wemo-border bg-wemo-card p-5">
+                className="block space-y-2 p-5">
                 <PodLabels pod={pod} />
                 <h2 className="text-lg font-bold">{pod.title}</h2>
                 <p className="text-sm text-wemo-muted"><PodTime value={pod.startsAt} /></p>
@@ -31,6 +32,11 @@ export default function ManagedPodsView({ items, hasMore, onMore }: {
                     : "기관 모집자 보증금 면제"}
                 </p>
               </Link>
+              {activity && (
+                <Link href={activity.href} className={secondary + " w-full bg-wemo-orange-50 py-3"}>
+                  {activity.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

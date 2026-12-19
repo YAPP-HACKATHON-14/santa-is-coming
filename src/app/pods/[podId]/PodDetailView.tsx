@@ -4,6 +4,14 @@ import type { PodDetail } from "@/lib/api/pods";
 import { PodLabels, PodTime } from "../PodListView";
 import { points, secondary } from "@/app/ParticipationView";
 
+const applicationStatus: Record<PodDetail["status"], string> = {
+  RECRUITING: "신청 완료 · 성사 대기",
+  CANCELLED: "모집이 취소됐어요.",
+  CONFIRMED: "모집이 성사됐어요.",
+  AWAITING_ATTENDANCE: "담당자의 출석 확인을 기다리고 있어요.",
+  ATTENDANCE_CONFIRMED: "출석 확인이 끝났어요. 내 결과를 확인해 보세요.",
+};
+
 type PodDetailViewProps = {
   pod: PodDetail | null;
   applicationLink?: { href: string; label: string } | null;
@@ -105,8 +113,7 @@ export default function PodDetailView({
           {pod.hasApplied && (
             <section role="status" className="mb-4 rounded-2xl bg-wemo-card p-4">
               <h2 className="font-bold text-wemo-primary">
-                {pod.status === "RECRUITING" ? "신청 완료 · 성사 대기" :
-                  pod.status === "CANCELLED" ? "모집이 취소됐어요." : "모집이 성사됐어요."}
+                {applicationStatus[pod.status]}
               </h2>
               {pod.status === "RECRUITING" && <p className="mt-1 text-sm">마감 때 최소 {pod.minParticipants}명이 모이면 성사돼요.</p>}
               {balance != null && <p className="mt-2 text-sm">사용 가능 잔액 {points(balance)}</p>}
