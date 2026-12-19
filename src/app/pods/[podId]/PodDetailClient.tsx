@@ -59,6 +59,8 @@ export default function PodDetailClient({ id }: { id: string }) {
     return () => controller.abort();
   }, [id, attempt]);
 
+  const source = query.get("from");
+  const history = source === "applications" || source === "my-pods" ? source : null;
   const filters = new URLSearchParams();
   for (const name of ["region", "organizerType"]) {
     const value = query.get(name);
@@ -72,7 +74,8 @@ export default function PodDetailClient({ id }: { id: string }) {
       error={error}
       notFound={notFound}
       loading={!pod && !notFound && !error}
-      backHref={filters.size ? "/pods?" + filters : "/pods"}
+      backHref={history ? "/" + history : filters.size ? "/pods?" + filters : "/pods"}
+      backLabel={history === "applications" ? "내 신청 내역" : history ? "내가 만든 팟" : "봉사팟 목록"}
       onRetry={() => {
         setError(null);
         setAttempt((current) => current + 1);

@@ -20,6 +20,7 @@ type PodDetailViewProps = {
   error: string | null;
   notFound: boolean;
   backHref: string;
+  backLabel: string;
   onRetry: () => void;
 };
 
@@ -91,7 +92,7 @@ function PodContent({ pod }: { pod: PodDetail }) {
 }
 
 export default function PodDetailView({
-  pod, loading, error, notFound, backHref, onRetry, applicationLink, balance,
+  pod, loading, error, notFound, backHref, backLabel, onRetry, applicationLink, balance,
 }: PodDetailViewProps) {
   return (
     <main className="mx-auto min-h-dvh max-w-lg px-5 pt-3 pb-12 wrap-anywhere break-keep text-wemo-ink sm:pt-8">
@@ -99,7 +100,7 @@ export default function PodDetailView({
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
           <path d="m13 4-6 6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        봉사팟 목록
+        {backLabel}
       </Link>
       {loading ? (
         <p role="status" className="py-16 text-center text-wemo-muted">봉사팟을 불러오고 있어요.</p>
@@ -120,7 +121,7 @@ export default function PodDetailView({
               {pod.status === "RECRUITING" && <p className="mt-1 text-sm">마감 때 최소 {pod.minParticipants}명이 모이면 성사돼요.</p>}
               {balance != null && <p className="mt-2 text-sm">사용 가능 잔액 {points(balance)}</p>}
               <nav className="flex gap-5 text-sm">
-                <Link href="/applications" className={secondary}>내 신청 내역</Link>
+                {backHref !== "/applications" && <Link href="/applications" className={secondary}>내 신청 내역</Link>}
                 <Link href="/wallet" className={secondary}>포인트 지갑</Link>
               </nav>
             </section>
@@ -133,7 +134,7 @@ export default function PodDetailView({
               {pod.organizerType === "ORGANIZATION"
                 ? <p className="mt-1 text-sm">기관 모집자는 보증금이 면제돼요.</p>
                 : balance != null && <p className="mt-1 text-sm">사용 가능 잔액 {points(balance)}</p>}
-              <Link href="/my-pods" className={secondary}>내가 만든 팟과 예치 내역 보기</Link>
+              {backHref !== "/my-pods" && <Link href="/my-pods" className={secondary}>내가 만든 팟과 예치 내역 보기</Link>}
             </section>
           )}
           <PodContent pod={pod} />
