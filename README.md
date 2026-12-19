@@ -44,6 +44,8 @@ USE_MOCK_DATA=true
 | 팟 만들기 | 개인팟·기관팟 작성, AI 초안 완성 → 등록 → 내가 만든 팟 확인 |
 | 활동과 후기 | 신청·모집 내역과 빈 상태, 팟 방, 출석 관리, 내 출석, 후기 작성·완료 |
 | 정산과 기부 | 개인팟 반환, 기관팟 물품 선택과 기부, 증빙 4종 미리보기·다운로드 |
+| 설정과 기관 관리 | 일반 회원 신청·승인 대기, 승인된 기관, 운영자 승인, 물품 선택과 권한 없음 |
+| 이력과 프로필 | 마감 전 신청 취소, 기부 이력·증빙, 빈 이력, 받은 후기와 기관 공개 프로필 |
 
 선택한 화면에서 이어서 작업하면 현재 탭의 `sessionStorage`에만 반영됩니다. 다른 상태를 선택하거나 **목업 초기화**를 누르면 이 탭의 예시와 작성 중인 목업 초안이 초기화됩니다. 가상 정보만 입력하세요. 실제 계정·DB·결제에 영향을 주지 않으며 AI 초안은 고정 예시입니다.
 
@@ -72,7 +74,7 @@ USE_MOCK_DATA=true
 | S4 `/verify?podId=…` | [VerifyView](./src/app/verify/VerifyView.tsx) | `name`·`birthDate`, `onNameChange`·`onDateChange`·`onSubmit`을 연결합니다. 이미 인증했으면 팟 신청 확인으로, `intent=create`이면 작성 또는 충전 화면으로, 그 외에는 지갑으로 갑니다. |
 | S5 `/wallet?podId=…` | [WalletView](./src/app/wallet/WalletView.tsx) | `balance`·`held`·`shortfall`을 구분합니다. `onModeChange`·`onAmountChange`·`onSubmit`, `verifyHref`·`applyHref`·`blockedReason`에 따른 이동과 차단을 유지하세요. |
 | S6 `/pods/[podId]/apply` | [ApplyView](./src/app/pods/%5BpodId%5D/apply/ApplyView.tsx) | `pod.depositPoints`와 `balance`를 비교한 결과를 표시합니다. `nextHref`가 있으면 `nextLabel` 링크를, 없으면 `onApply` 버튼을 사용하세요. |
-| [내 신청 내역](http://localhost:3000/applications) | [ApplicationsView](./src/app/applications/ApplicationsView.tsx) | `items`에서 팟 상태와 예치 상태를 함께 보여 줍니다. 빈 목록, 상세 링크, `hasMore`·`onMore`를 유지하세요. 자진 취소는 미지원입니다. |
+| [내 신청 내역](http://localhost:3000/applications) | [ApplicationsView](./src/app/applications/ApplicationsView.tsx) | `items`에서 팟 상태와 예치 상태를 함께 보여 줍니다. 빈 목록, 상세 링크, `hasMore`·`onMore`를 유지하세요. `canCancel`일 때만 `onSelect`로 취소를 확인하고 `onConfirm`으로 확정합니다. |
 
 **화면 확인 순서**
 
@@ -123,6 +125,25 @@ USE_MOCK_DATA=true
 2. **등록** · 봉사 일시를 5일보다 뒤로 선택합니다. 인증과 충전 후에도 제목·장소가 유지되는지 확인합니다. 등록은 별도 버튼으로만 실행합니다. `busy`나 `retrying`일 때 수정과 생성은 잠급니다. 응답을 받지 못하면 동일 요청으로 재시도합니다.
 3. **결과** · 등록 직후 상세와 내가 만든 팟을 확인합니다. 테스트 DB에서 [등록·예치 SQL 테스트](./tests/pod-creation.sql)는 시연 데이터가 필요하며 종료 시 롤백합니다. [HTTP 테스트](./tests/pod-creation.test.mjs)는 `POD_CREATION_TEST_ORIGIN`을 지정하고 실행합니다. `POD_CREATION_TEST_SESSION=1`은 별도 익명 테스트 계정을 생성하며 `POD_CREATION_TEST_LIVE_AI=1`도 설정하면 모델을 한 번 호출합니다.
 
+## S13~S16 프론트 인계
+
+온보딩 후 팟 목록의 **설정**에서 시작합니다. [기관 API](./src/lib/api/organization.ts)와 [이력·공개 프로필·취소 API](./src/lib/api/account-activity.ts)는 로컬 목업에서도 같은 화면으로 연결됩니다.
+
+| 경로 | 디자인 파일 | 유지할 동작 |
+| --- | --- | --- |
+| S13 `/settings` | [SettingsView](./src/app/settings/SettingsView.tsx) | `me.orgStatus`에 따라 신청 → 모의 이메일 확인 → 운영자 승인 대기 → 기관 메뉴를 표시합니다. `onSubmit`과 `onRefresh`를 구분합니다. |
+| 운영자 `/admin/organization-requests` | [OrganizationRequestsView](./src/app/admin/organization-requests/OrganizationRequestsView.tsx) | 대기 중인 다른 신청만 확인합니다. `onSelect` 후 `onApprove`로 승인하고 목록을 갱신합니다. |
+| S14 `/wishlist` | [WishlistView](./src/app/wishlist/WishlistView.tsx) | 승인된 기관만 `onToggle`과 `onSave`로 물품 전체를 교체합니다. 모두 해제하면 기부가 중지됩니다. 버전 충돌 시 최신 목록을 다시 읽습니다. |
+| S15 `/history` | [HistoryView](./src/app/history/HistoryView.tsx) | `onType`으로 필터를 바꾸고 `onMore`로 다음 이력을 봅니다. 거래 금액과 실제 잔액 변화를 나눠 표시하고 기부 건은 S11로 연결합니다. |
+| S16 `/profiles/{profileId}` | [ProfileView](./src/app/profiles/%5BprofileId%5D/ProfileView.tsx) | 내 설정 또는 팟 상세의 모집자 이름에서 진입합니다. 개인·기관의 공개 활동과 받은 후기를 보여 줍니다. 본인 계정 ID와 공개 ID는 다릅니다. |
+
+**로컬 시연 순서**
+
+1. `/dev` → **기관 신청**에서 가상 정보로 요청하고 화면에 표시된 모의 번호 `141414`를 입력하세요. 메일을 보내지 않습니다. 실제 서비스에서는 DB에 지정된 운영자만 다른 신청을 승인할 수 있습니다. 코드 입력만으로 기관 권한을 받지 않습니다.
+2. **기관 승인 관리**는 다른 신청을 심사하는 운영자 예시입니다. **위시리스트 관리**에서는 품목 변경 후 내 설정 → 내 신청 내역 → 보증금 정산하기에서 반영된 물품을 확인하세요. 메뉴에서 다른 상태를 선택하면 새 예시로 바뀝니다.
+3. **마감 전 신청 취소**에서 취소를 확정한 뒤 지갑의 반환 이력을 확인하세요. 시연에서는 전액 반환하고 마감 전에 자리가 남으면 다시 신청할 수 있습니다. 최종 정책은 PM 결정 전입니다.
+4. **포인트 이력 · 기부 증빙**에서 물품 기부만 골라 증빙을 열고 **개인 프로필 · 받은 후기**에서 완료 팟과 후기 작성자 링크를 확인하세요.
+
 ## 개발 시작점
 
 | 파일 | 역할 |
@@ -149,7 +170,7 @@ Tailwind는 Turbopack에 연결되어 있습니다. JSX의 `className`에 필요
 
 처음 진입해 폼을 보는 데는 DB 설정이 필요 없습니다. 저장·복원까지 확인하려면 익명 로그인을 켠 Supabase 프로젝트와 아래 마이그레이션 전체가 필요합니다. 서버에서 DB를 사용할 때만 Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key를 확인해 프로젝트 루트의 `.env.local`에 각각 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요.
 
-- [createPublicDbClient](./src/lib/supabase/server.ts)는 DB 상태 확인과 비로그인 팟 조회에 사용합니다. 권한은 로그인하지 않은 `anon`입니다. 사용자별 조회·저장에는 검증된 세션이 필요합니다. 관리자 키나 DB 비밀번호를 넣지 마세요.
+- [createPublicDbClient](./src/lib/supabase/server.ts)는 DB 상태 확인과 비로그인 팟·공개 프로필 조회에 사용합니다. 권한은 로그인하지 않은 `anon`입니다. 사용자별 조회·저장에는 검증된 세션이 필요합니다. 관리자 키나 DB 비밀번호를 넣지 마세요.
 - [로컬 DB 상태](http://localhost:3000/api/health/db)는 Postgres의 `db_health()`를 호출합니다. 성공하면 HTTP 200과 `{"status":"ok"}`, 설정 누락 또는 연결 실패 시 HTTP 503과 `{"status":"unavailable"}`을 반환합니다.
 - SQL 변경은 [supabase/migrations](./supabase/migrations)에 기록하세요. 새 테이블은 접근 권한과 RLS 정책을 함께 검토하고, 스키마 변경 후 [DB 타입](./src/lib/supabase/database.types.ts)을 다시 생성하세요.
 
@@ -160,6 +181,8 @@ S12는 기존 9개 테이블과 [팟 생성 마이그레이션](./supabase/migra
 S7~S9는 [출석·후기 마이그레이션](./supabase/migrations/20261219055126_pod_room_attendance_reviews.sql)의 `pod_activity` 함수와 `private.attendance_events`를 사용합니다. 테이블은 누적 10개입니다. 후기는 기존 신청에 저장합니다.
 
 S10~S11은 [정산 마이그레이션](./supabase/migrations/20261219060230_deposit_settlement_and_donation_proofs.sql)의 `settlement` 함수와 `private.items`, `private.donation_orders`를 사용합니다. 테이블은 누적 12개입니다. 기본 물품은 4개이며 시연 기관만 물품 목록이 미리 연결됩니다. 별도 테스트 DB의 시연 데이터에서 [정산 검증 SQL](./tests/settlement.sql)을 실행하면 검증 후 롤백합니다.
+
+S13~S16은 기존 12개 테이블에 [공개 ID](./supabase/migrations/20261219061708_public_profile_identity.sql), [기관 승인과 위시리스트](./supabase/migrations/20261219061714_organization_approval_wishlist.sql), [이력·프로필·취소](./supabase/migrations/20261219061718_account_history_profile_cancellation.sql), [원장 정책 통합](./supabase/migrations/20261219061829_consolidate_participant_ledger_policy.sql)을 순서대로 적용합니다. [기관 SQL 테스트](./tests/organizations.sql)와 [이력·프로필 SQL 테스트](./tests/account-activity.sql)는 시연 계정을 사용한 뒤 롤백합니다.
 
 `main`에 푸시하면 [GitHub Actions](./.github/workflows/deploy.yml)가 [운영 사이트](https://wimo-yapp14.vercel.app)에 앱을 배포합니다. DB 마이그레이션은 별도로 적용하세요. 운영 환경 변수는 Vercel 프로젝트의 Production에 설정합니다.
 
@@ -180,3 +203,5 @@ npm run build
 `SETTLEMENT_TEST_ORIGIN=http://localhost:3000 node --test tests/settlement.test.mjs`는 비로그인 접근 차단을 확인합니다. 테스트용 기부 건의 `SETTLEMENT_TEST_DEPOSIT_ID`, `SETTLEMENT_TEST_DONATION_ID`, `SETTLEMENT_TEST_PROOF_ID`를 함께 지정하면 새 익명 계정 하나를 만들어 타인의 반환·기부·증빙 접근 차단도 검사합니다.
 
 프로덕션 빌드를 로컬에서 실행하려면 빌드 후 `npm start`를 사용하세요.
+
+`ORG_TEST_ORIGIN=http://localhost:3000 ACCOUNT_TEST_ORIGIN=http://localhost:3000 node --test tests/organization.test.mjs tests/account-activity.test.mjs`로 비로그인 차단과 공개 프로필을 확인합니다. 별도 테스트 환경에서 `ORG_TEST_WRITE=1`, `ACCOUNT_TEST_WRITE=1`도 설정하면 테스트 프로필과 모의 기관 신청 기록이 남습니다.
