@@ -2,7 +2,7 @@
 
 [제품 요구사항](../PRD.md) · [화면과 상태 전이](../SPEC.md) · [미확정 사항](#미확정-사항) · [가상 응답 실행](#가상-응답-실행)
 
-> **구현한 경로는 상태 확인 2개와 [S1의 프로필 저장·조회 2개](#a-온보딩과-프로필)다.** 나머지 서비스 API 34개의 메서드·경로·타입·상태 코드는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
+> **구현한 경로는 상태 확인 2개, [S1 프로필 저장·조회 2개](#a-온보딩과-프로필), [S2·S3 팟 목록·상세 2개](#b-팟-탐색)다.** 나머지 서비스 API 32개의 메서드·경로·타입·상태 코드는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
 
 ## 화면별 찾기
 
@@ -27,7 +27,7 @@
 | [`GET /api/health`](https://wimo-yapp14.vercel.app/api/health) | 200 `{"status":"ok"}` | DB를 호출하지 않는다. |
 | [`GET /api/health/db`](https://wimo-yapp14.vercel.app/api/health/db) | 200 `{"status":"ok"}` | 설정 누락·연결 실패 시 503 `{"status":"unavailable"}` |
 
-첫 경로가 정상이고 두 번째만 실패하면 [서버의 Supabase 설정](../README.md#supabase-연결)을 확인한다. 화면 작업과 가상 응답에는 DB가 필요 없다.
+첫 경로가 정상이고 두 번째만 실패하면 [서버의 Supabase 설정](../README.md#supabase-연결)을 확인한다. 가상 응답에는 DB가 필요 없다. 실제 팟 화면은 DB에서 조회한다.
 
 ## 공통 계약 초안
 
@@ -111,7 +111,7 @@ type PublicProfile = Person & {
 
 ## B 팟 탐색
 
-**S2 · S3** 목록은 카드에 필요한 값, 상세는 지원 조건과 나의 다음 행동까지 반환한다. **TBD P1·P3·T2**가 영향을 준다.
+**S2 · S3 조회 구현** · `GET /api/pods`와 `GET /api/pods/{podId}`를 지원한다. `GET /api/me/pods`와 신청·예치는 초안이다. [호출 함수와 타입](../src/lib/api/pods.ts)을 화면에서 사용한다. **TBD P1·P3·T2**가 영향을 준다.
 
 | 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
 | --- | --- | --- | --- | --- |
@@ -142,11 +142,14 @@ type PodDetail = PodCard & {
 type ManagedPod = { pod: PodCard; deposit: Deposit | null; canManageAttendance: boolean }
 ```
 
-- 예를 들어 `GET /api/pods?region=성수동&organizerType=ORGANIZATION`은 성수동 기관팟만 조회한다. 동네를 생략하면 내 지역, 비로그인은 전체 지역이다. 상태를 생략하면 모집 중인 팟을 봉사 시작 시각과 ID 순으로 정렬한다.
+- 예를 들어 `GET /api/pods?region=성수동&organizerType=ORGANIZATION`은 성수동 기관팟만 조회한다. 동네명은 공백을 제거한 뒤 정확히 일치해야 한다(최대 40자). 생략하면 프로필 동네를 쓰고, 프로필이 없거나 `region=`이면 전체 동네를 조회한다.
+- `status` 기본값은 `RECRUITING`이다. 모집 중 목록은 마감 전 팟만 봉사 시작 시각과 ID 오름차순으로 반환한다. 상세는 UUID로 조회하고 마감된 팟도 확인할 수 있다. 잘못된 ID와 없는 ID 모두 404다.
+- 목록은 `limit` 기본 20건, 범위 1~50건이다. 같은 동네·모집 주체·상태에서만 직전 응답의 `nextCursor`를 `cursor`로 전송한다. 조건 불일치, 중복 키, 미지정 필드와 상세 쿼리는 422다.
+- 두 경로는 계정을 생성하지 않는다. 기존 쿠키가 있으면 세션을 검증한다. 세션 만료 시 401, 요청 한도 초과 시 429, DB 장애 시 503을 반환한다. 응답은 `private, no-store`다. 상세의 공개 모집자 ID는 개인 `u_`, 기관 `o_`로 시작한다.
 - `applicantCount`는 유효 신청 수다. `minParticipants`는 모집 마감일에 쓰는 기준이다. 상한을 두지 않으면 `maxParticipants`와 `remainingSeats`는 `null`이다. 상한이 있을 때만 잔여석과 `FULL`을 쓴다. 최소 인원 도달은 모집 종료를 뜻하지 않는다.
-- 비로그인은 `hasApplied=false`, `myApplicationId=null`, `canManageAttendance=false`다. 개인화 값은 요청마다 판정한다. 지원 불가 사유는 개인 나이를 노출하지 않는다. 미인증자는 `NEEDS_VERIFICATION`, 인증 후 미충족은 `AGE_RESTRICTED`로 구분하는 안이다. 잔액은 D에서 확인한다.
+- 비로그인은 `hasApplied=false`, `myApplicationId=null`, `canManageAttendance=false`다. 개인화 값은 요청마다 판정한다. 지원 불가 사유는 개인 나이를 노출하지 않는다. 마감·정원·기존 신청·모집자에 해당하지 않으면 비로그인은 `LOGIN_REQUIRED`, 세션이 있는 참여자는 `NEEDS_VERIFICATION`이다. S4 연령 판정과 D의 잔액 확인은 미구현이다.
 - 유효한 내 신청이 있으면 `hasApplied=true`와 `ALREADY_APPLIED`를 정원·마감 안내보다 우선해 표시한다. 팟 자체의 성사·취소 상태는 따로 보여 준다.
-- `GET /api/me/pods`는 내가 모집하거나 담당하는 팟을 모든 상태에서 최신 생성순으로 찾는다. S8으로 다시 들어갈 때 사용한다. 모집자 예치가 면제된 기관은 `deposit=null`이다. 담당 팟이 없으면 빈 배열이다.
+- **초안** · `GET /api/me/pods`는 내가 모집하거나 담당하는 팟을 모든 상태에서 최신 생성순으로 찾는다. S8으로 다시 들어갈 때 사용한다. 모집자 예치가 면제된 기관은 `deposit=null`이다. 담당 팟이 없으면 빈 배열이다.
 
 ## C 팟 생성
 
@@ -430,7 +433,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 
 ## 미확정 사항
 
-**모든 서비스 API가 초안이다.** 아래 항목은 특히 화면 흐름이나 금액·권한에 영향을 주므로 임시값을 코드에 고정하지 않는다. [PM 확인 사항 원문](../SPEC.md#pm-확인-사항)과 번호를 맞췄다.
+아래 항목은 특히 화면 흐름이나 금액·권한에 영향을 주므로 임시값을 코드에 고정하지 않는다. [PM 확인 사항 원문](../SPEC.md#pm-확인-사항)과 번호를 맞췄다.
 
 ### PM 결정 대기
 

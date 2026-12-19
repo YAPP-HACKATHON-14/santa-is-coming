@@ -13,7 +13,7 @@ export function supabaseConfig() {
   return { url, key };
 }
 
-// Health checks only. User data needs a verified session.
+// Unauthenticated health checks and public browsing only. Never use for personal data.
 export function createPublicDbClient() {
   const { url, key } = supabaseConfig();
   return createClient<Database>(url, key, {
