@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { ChristmasGift } from "@/components/ChristmasGift";
+import { VolunteerStats } from "./VolunteerStats";
 import { VolunteerJourney } from "./VolunteerJourney";
 
 const heading = "text-[1.65rem] leading-[1.32] font-extrabold tracking-[-0.045em] text-balance sm:text-4xl";
@@ -54,75 +55,6 @@ function Invitation({ firstVisit }: WelcomeProps) {
         )}
       </section>
     </div>
-  );
-}
-
-const neighborStats = [
-  { group: "혼자 사는 어르신", percent: 73.9, description: "생활에 어려움을 겪고 있어요." },
-  { group: "미취학 자녀를 둔 한부모", percent: 66.7, description: "아이를 돌봐 줄 사람을 구하기 어려워요." },
-];
-
-const participationRate = 13.9;
-
-function ParticipationChart() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 104 104" className="w-[30%] max-w-36 shrink-0">
-      <g transform="rotate(-90 52 52)" fill="none" strokeWidth="12">
-        <circle cx="52" cy="52" r="45" className="stroke-wemo-card/15" />
-        <circle cx="52" cy="52" r="45" className="stroke-wemo-orange-300" pathLength="100" strokeDasharray={`${participationRate} 100`} />
-      </g>
-      <path className="fill-wemo-orange-300" d="M52 71 34 53C21 39 41 24 52 39 63 24 83 39 70 53Z" />
-    </svg>
-  );
-}
-
-function Neighbors() {
-  return (
-    <section className="mx-auto max-w-xl px-5 pt-12 pb-10 sm:px-8 sm:py-16 lg:max-w-6xl">
-      <div className="grid gap-10 lg:grid-cols-2 lg:gap-12">
-        <div>
-          <h2 className={heading}>크리스마스,<br />혼자인 사람이 많아요</h2>
-          <dl className="mt-5 grid grid-cols-2 gap-3 sm:gap-4">
-            {neighborStats.map(({ group, percent, description }) => (
-              <div key={group} className="rounded-2xl bg-wemo-ink p-4 text-wemo-card sm:p-6">
-                <dt className="min-h-10 text-sm leading-5 font-bold tracking-tight text-balance text-wemo-blue-300 sm:min-h-12 sm:text-lg sm:leading-6">{group}</dt>
-                <dd>
-                  <strong className="mt-3 block text-[clamp(2rem,10vw,3.5rem)] leading-none font-extrabold tracking-[-0.05em]">
-                    {percent}<span className="ml-0.5 text-[0.65em]">%</span>
-                  </strong>
-                  <div aria-hidden="true" className="my-4 h-1.5 rounded-full bg-wemo-card/15">
-                    <div className="h-full rounded-full bg-linear-to-r from-wemo-blue-600 to-wemo-blue-300" style={{ width: percent + "%" }} />
-                  </div>
-                  <p className="text-sm leading-relaxed tracking-tight text-pretty text-wemo-card/85 sm:text-base">{description}</p>
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <div className="flex flex-col">
-          <h2 className={heading}>도우려는 마음은 있는데,<br />시작이 어려워요</h2>
-          <div className="mt-5 flex grow items-center justify-between gap-3 rounded-2xl bg-wemo-ink p-5 text-wemo-card sm:p-7">
-            <div>
-              <p className="font-bold tracking-tight text-wemo-orange-300 sm:text-lg">실제 봉사 참여율</p>
-              <strong className="mt-3 block text-[clamp(3rem,14vw,4.5rem)] leading-none font-extrabold tracking-[-0.05em]">
-                {participationRate}<span className="ml-1 text-[0.65em]">%</span>
-              </strong>
-              <p className="mt-4 text-sm leading-relaxed tracking-tight text-wemo-card/85 sm:text-base">2025년 1365 자원봉사포털<br />등록자 약 1,580만 명 기준</p>
-            </div>
-            <ParticipationChart />
-          </div>
-        </div>
-      </div>
-      <p className="mt-4 leading-relaxed text-pretty text-wemo-muted lg:float-right">혼자서는 어디서 뭘 해야 할지 막막할 때가 있어요.</p>
-      <details className="mt-2 text-sm text-wemo-muted">
-        <summary className="w-fit cursor-pointer py-3 font-semibold">통계 출처 보기</summary>
-        <ul className="space-y-2 border-l-2 border-wemo-border pl-4 leading-relaxed [&_a]:underline [&_a]:underline-offset-4">
-          <li><a href="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156655081">보건복지부 · 2023년 노인실태조사</a> (73.9%)</li>
-          <li><a href="https://www.mogef.go.kr/nw/enw/nw_enw_s001d.do?bbtSn=712551&mid=mda700">여성가족부 · 2024년 한부모가족 실태조사</a> (66.7%)</li>
-          <li><a href="https://www.mois.go.kr/frt/bbs/type001/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000059&nttId=127515">행정안전부 · 2026년 대한민국 자원봉사 현황</a> (2025년 기준)</li>
-        </ul>
-      </details>
-    </section>
   );
 }
 
@@ -188,7 +120,7 @@ export function WelcomeView({ firstVisit = true }: { firstVisit?: boolean }) {
   return (
     <main className="break-keep text-wemo-ink">
       <Invitation firstVisit={firstVisit} />
-      <Neighbors />
+      <VolunteerStats />
       <Together />
       <section className="mx-auto max-w-xl px-5 pt-12 sm:px-8 lg:text-center">
         <div>
