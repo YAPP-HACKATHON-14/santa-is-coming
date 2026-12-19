@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { getMe, type Me } from "@/lib/api/onboarding";
 import PodListClient from "./pods/PodListClient";
-import { HomeView, WelcomeView } from "./HomeView";
+import { HomeView } from "./HomeView";
+import { WelcomeView } from "./WelcomeView";
 
 export default function HomeClient({ browse = false }: { browse?: boolean }) {
   const [me, setMe] = useState<Me | null>(null);
