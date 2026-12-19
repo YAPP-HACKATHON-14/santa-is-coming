@@ -67,8 +67,8 @@ export function ChooseView({ detail, counts, selected, quoting, error, refreshRe
           <div className="flex items-center gap-3">
             <ChristmasGift className="size-12 shrink-0" />
             <div>
-              <h2 className="text-xl font-extrabold tracking-tight">소원 편지 · 기관 위시리스트</h2>
-              <p className="mt-1 text-sm text-wemo-muted">크리스마스 선물로 기부할 물품을 골라 주세요.</p>
+              <h2 className="text-xl font-extrabold tracking-tight">기관 위시리스트</h2>
+              <p className="mt-1 text-sm text-wemo-muted">기부할 물품을 골라 주세요.</p>
             </div>
           </div>
           <ul className="divide-y divide-wemo-border">
@@ -96,14 +96,14 @@ export function ChooseView({ detail, counts, selected, quoting, error, refreshRe
           {error && <p className="text-wemo-primary" role="alert">{error}</p>}
           {refreshRequired ? <Button className="w-full" onClick={onRefresh}>최신 상태 확인하기</Button>
             : <Button className="w-full" disabled={quoting || !selected} onClick={onQuote}>
-              {quoting ? "금액을 확인하고 있어요…" : "기부 금액 확인하기"}
+              {quoting ? "총액을 확인하고 있어요…" : "기부 총액 확인하기"}
             </Button>}
         </section>
       )}
       {!detail.canDonate && detail.organizationName && (
         <p className="text-sm text-wemo-muted">지금은 이 기관의 위시리스트에 기부할 수 있는 물품이 없어요.</p>
       )}
-      <p className="text-sm text-wemo-muted">체험용 포인트를 사용해요. 실제 결제나 배송은 없어요.</p>
+      {!practice && <p className="text-sm text-wemo-muted">체험용 포인트를 사용해요. 실제 결제나 배송은 없어요.</p>}
       {practice ? (
         detail.canReturn && detail.canDonate && <button className={secondary + " w-full"} type="button" onClick={onReturn}>보증금 전액 돌려받기</button>
       ) : <Link className={secondary} href="/applications">신청 내역으로</Link>}
@@ -115,7 +115,7 @@ function QuoteSummary({ detail, quote }: { detail: Settlement; quote: Quote }) {
   const difference = quote.differencePoints;
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-bold">크리스마스 선물과 기부 금액</h2>
+      <h2 className="text-xl font-bold">기부 금액</h2>
       <ul className="space-y-2">
         {quote.items.map(({ itemId, quantity, unitPoints }) => (
           <li className="flex items-center justify-between gap-3" key={itemId}>
@@ -132,11 +132,15 @@ function QuoteSummary({ detail, quote }: { detail: Settlement; quote: Quote }) {
         <dt>배달비 (수수료)</dt><dd>{points(quote.deliveryFee)}</dd>
         <dt className="font-bold">총 기부 금액</dt><dd className="font-extrabold">{points(quote.totalPoints)}</dd>
       </dl>
-      <p className="rounded-xl bg-wemo-blue-50 p-4 font-semibold text-wemo-blue-900">
-        {difference === 0 ? "보증금으로 전액 기부해요." : difference > 0
-          ? "보증금 외에 지갑에서 " + points(difference) + "를 추가로 사용해요."
-          : "남는 " + points(-difference) + "를 지갑으로 돌려드려요."}
-      </p>
+      {difference > 0 ? (
+        <p className="rounded-xl bg-wemo-orange-50 p-4 font-semibold text-wemo-orange-900">
+          보증금 외에 지갑에서 <strong className="font-extrabold text-wemo-primary">{points(difference)}</strong>를 추가로 사용해요.
+        </p>
+      ) : (
+        <p className="rounded-xl bg-wemo-blue-50 p-4 font-semibold text-wemo-blue-900">
+          {difference === 0 ? "보증금으로 전액 기부해요." : "남는 " + points(-difference) + "를 지갑으로 돌려드려요."}
+        </p>
+      )}
       <p className="text-sm text-wemo-muted"><PodTime value={quote.expiresAt} />까지 유효해요.</p>
     </section>
   );
@@ -166,7 +170,7 @@ export function ConfirmView({
         </section>
       )}
       {!shortfall && !refreshRequired && <p className="font-bold">정산 후 예상 잔액 {points(balanceAfter)}</p>}
-      <p className="text-sm text-wemo-muted">체험용 포인트를 사용해요. 실제 결제나 배송은 없어요.</p>
+      {!practice && <p className="text-sm text-wemo-muted">체험용 포인트를 사용해요. 실제 결제나 배송은 없어요.</p>}
       {error && <p className="font-semibold text-wemo-primary" role="alert">{error}</p>}
       {refreshRequired ? (
         <Button className="w-full" onClick={onRefresh}>최신 상태 확인하기</Button>
@@ -174,7 +178,7 @@ export function ConfirmView({
         <div className="space-y-2">
           {shortfall > 0 ? (
             <>
-              <p role="status">기부하려면 <strong>{points(shortfall)}</strong>가 더 필요해요.</p>
+              <p role="status" className="font-semibold text-wemo-primary">기부하려면 <strong>{points(shortfall)}</strong>가 더 필요해요.</p>
               {practice ? <Button className="w-full" onClick={onCharge}>체험 포인트 {points(shortfall)} 충전하기</Button>
                 : <ButtonLink className="w-full" href={"/wallet?depositId=" + detail.deposit.id} onClick={onCharge}>포인트 충전하기</ButtonLink>}
             </>

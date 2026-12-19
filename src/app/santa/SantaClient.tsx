@@ -86,10 +86,6 @@ function Practice({ initial, podId }: { initial: Settlement; podId?: string }) {
     ? "보증금을 돌려받았어요" : step.kind === "confirm" ? "보증금 정산 체험" : "봉사 완료 체험";
   return (
     <ParticipationView title={title} podId={podId}>
-      <p role="status" className="text-sm leading-relaxed text-wemo-muted">
-        <strong className="text-wemo-primary">모의 참석 완료</strong> · {detail.canDonate ? "물품과 포인트는 예시예요." : "체험용 포인트예요."}
-        {" "}실제 출석과 지갑은 바뀌지 않아요.
-      </p>
       {step.kind === "gift" ? (
         <DonationView key={proofVersion} donation={step.donation} proofs={practiceProofs(step.donation)}
           onRefresh={() => setProofVersion(version => version + 1)} onReplay={reset} />
