@@ -2,7 +2,7 @@
 
 [제품 요구사항](../PRD.md) · [화면과 상태 전이](../SPEC.md) · [미확정 사항](#미확정-사항) · [가상 응답 실행](#가상-응답-실행)
 
-> **서비스 API 36개 중 10개 구현** · [S1 프로필 2개](#a-온보딩과-프로필), [S2·S3 팟 탐색 2개](#b-팟-탐색), [S3~S6 지원과 포인트 6개](#d-지원과-포인트)를 지원한다. 상태 확인 2개는 별도다. 신청 취소를 포함한 나머지 서비스 API 26개는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
+> **서비스 API 34개 중 10개 구현** · [S1 프로필 2개](#a-온보딩과-프로필), [S2·S3 팟 탐색 2개](#b-팟-탐색), [S3~S6 지원과 포인트 6개](#d-지원과-포인트)를 지원한다. 상태 확인 2개는 별도다. 신청 취소를 포함한 나머지 서비스 API 24개는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
 
 ## 화면별 찾기
 
@@ -12,7 +12,7 @@
 | S2 · S3 | [B 팟 탐색](#b-팟-탐색) | 필터, 상세, 지원 가능 여부 |
 | S12 | [C 팟 생성](#c-팟-생성) | AI 초안과 직접 등록, 개인과 기관의 차이 |
 | S3 · S4 · S5 · S6 | [D 지원과 포인트](#d-지원과-포인트) | 모의 본인인증, 충전·환불 신청, 예치·취소 |
-| S7 · S8 | [E 팟 방과 출석](#e-팟-방과-출석) | 명단, 채팅, 출석 제출과 정정 |
+| S7 · S8 | [E 팟 방과 출석](#e-팟-방과-출석) | 명단·일시·장소 조회, 출석 제출과 정정 |
 | S9 · S10 | [F 후기와 정산](#f-후기와-정산) | 반환, 물품 기부 견적과 확정 |
 | S11 · S15 | [G 이력과 증빙](#g-이력과-증빙) | 거래 내역, 모의 증빙 열람·다운로드 |
 | S13 · S14 | [H 기관과 위시리스트](#h-기관과-위시리스트) | 이메일 확인, 운영자 승인, 물품 선택 |
@@ -280,21 +280,18 @@ type CancelledApplication = {
 
 ## E 팟 방과 출석
 
-**S7 · S8** 팟 방은 성사된 팟의 참여자와 담당자만 이용한다. 출석은 봉사 이후 해당 팟 담당자만 제출하고 정정한다. **TBD P6·P7·T5**를 확인한다.
+**S7 · S8 초안** · 팟 방은 참여자 명단과 봉사 일시·장소를 조회하는 화면이다. 출석은 봉사 이후 해당 팟 담당자만 제출하고 정정한다. **TBD P6·P7·T5**를 확인한다.
 
 | 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
 | --- | --- | --- | --- | --- |
 | `GET /api/pods/{podId}/room` | 참여자·담당 | — | 200 `Room` | 409 `ROOM_CLOSED` |
-| `GET /api/pods/{podId}/messages` | 참여자·담당 | query `PageQuery` | 200 `ChatMessage[]` + 커서 | 409 `ROOM_CLOSED` |
-| `POST /api/pods/{podId}/messages` ★ | 참여자·담당 | `{ body: string }` | 201 `ChatMessage` | 409 `ROOM_CLOSED`, 422 `INVALID_FIELD` |
 | `GET /api/pods/{podId}/attendance/me` | 참여자 본인 | — | 200 `AttendanceResult` | 404 `NOT_FOUND` |
 | `GET /api/pods/{podId}/attendance` | 담당 | — | 200 `AttendanceSheet` | 409 `ATTENDANCE_NOT_OPEN` |
 | `PUT /api/pods/{podId}/attendance` ★ | 담당 | `AttendanceSubmit` | 200 `AttendanceSheet` | 409 `STALE_VERSION`, `ATTENDANCE_NOT_OPEN`, 422 `INVALID_ROSTER` |
 | `PATCH /api/pods/{podId}/attendance/{applicationId}` ★ | 담당 | `AttendanceCorrection` | 200 `AttendanceSheet` | 409 `STALE_VERSION`, `SETTLEMENT_CONFLICT` |
 
 ```typescript
-type Room = { podId: Id; members: Person[] }
-type ChatMessage = { id: Id; author: Person; body: string; createdAt: Instant }
+type Room = { podId: Id; startsAt: Instant; place: string; members: Person[] }
 type Presence = "ATTENDED" | "ABSENT"
 type AttendanceResult = { status: Presence | "PENDING"; auto: boolean; confirmedAt: Instant | null }
 type AttendanceSheet = {
@@ -305,7 +302,7 @@ type AttendanceSubmit = { version: number; entries: { applicationId: Id; status:
 type AttendanceCorrection = { version: number; status: Presence }
 ```
 
-- `CONFIRMED` 상태에서만 방을 연다. 읽기와 쓰기 모두 팟 소속을 확인한다. 메시지는 공백만 허용하지 않으며 최신순으로 가져와 시간순으로 표시한다. 첫 페이지를 다시 읽을 때는 메시지 ID로 중복을 제거한다.
+- 방을 조회할 때마다 `CONFIRMED` 상태와 해당 팟의 유효 신청자 또는 담당자 자격을 확인한다. `startsAt`과 `place`는 팟 상세와 같은 값이다. `members`에는 유효 신청자의 공개 프로필만 담고 신청 ID와 출석 결과는 제외한다.
 - 참여자는 본인 결과만 본다. 미확인 시 `PENDING`, `auto=false`, `confirmedAt=null`이다. 담당자 명단에는 유효 신청자의 신청 ID·닉네임과 출석 정보만 담는다. 개인 모집자 본인 처리 방식은 P7에서 결정한다.
 - 첫 제출에는 유효 명단의 각 신청을 한 번씩 포함한다. 누락·중복·다른 팟의 신청이 섞이면 전체를 거절한다. 정정은 제출 후 한 건씩 처리한다. 제출·자동 처리·정정 때마다 버전을 올린다. 버전 충돌 시 명단을 다시 읽는다.
 - **TBD P6** · 정산 전 참석을 불참으로 정정하면 `RETURNABLE → FORFEITED`로 전환하고 기존 견적을 무효화하는 안이다. 정정과 반환·기부가 경합하면 먼저 반영된 상태를 기준으로 다시 검사한다. 출석·정산·이력은 함께 반영하며, 미합의 전이는 409 `SETTLEMENT_CONFLICT`로 중단한다.
@@ -433,7 +430,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 
 **현재 구현** · `recruitDeadline`이 지나면 신청을 막는다. 해당 팟의 예치자가 이후 `GET /api/me`, `GET /api/me/wallet`, `GET /api/me/applications` 중 하나를 호출하면 DB가 최소 인원을 판정한다. 마감과 첫 조회 사이에는 판정이 지연될 수 있다. 팟 목록·상세 조회만으로는 처리되지 않는다. 사용자가 직접 결과나 처리 시각을 지정할 수 없다.
 
-**후속 범위** · 팟 방 생성, 출석과 자동 참석은 미구현이다. 별도의 주기적 처리와 정확한 기준 시각은 T2·T5에서 정한다.
+**후속 범위** · 팟 방 조회, 출석과 자동 참석은 미구현이다. 별도의 주기적 처리와 정확한 기준 시각은 T2·T5에서 정한다.
 
 | 시점 | 전이와 부수 효과 | 재실행 기준 |
 | --- | --- | --- |
@@ -465,7 +462,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 | T2 | 모집·시간 | 봉사일 하루와 D-5 기준을 사용한다. 시작 시각 필수 여부, 정확한 마감·출석 기한의 시각, 마감 이후 등록 처리 방식은 미정이다. |
 | T3 | 포인트 | 시연 기본값은 20,000P와 1원당 1P다. 개인 모집자 동액은 가정이다. 수수료·환불 한도·견적 유효 시간도 정해야 한다. |
 | T4 | AI | 개인·기관 공통 모델은 결정됐다. 프롬프트, 재생성에 필요한 입력, 오류 규격과 호출 제한은 미정이다. |
-| T5 | 팟 방과 기한 처리 | 메시지 재조회와 실시간 전달 중 선택한다. 마감은 현재 예치자의 조회 시 처리한다. 주기적 처리와 자동 출석 방식은 미정이다. |
+| T5 | 팟 기한 처리 | 마감은 현재 예치자의 조회 시 처리한다. 주기적 처리와 자동 출석 방식은 미정이다. |
 | T6 | 기관 | 이메일 발송·코드 확인 방식, 운영자 승인 화면 또는 시연용 승인 데이터 사용 여부는 미정이다. |
 
 ### 합의에서 운영까지
