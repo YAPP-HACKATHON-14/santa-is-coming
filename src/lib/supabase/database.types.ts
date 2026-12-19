@@ -14,7 +14,37 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          bio: string
+          created_at: string
+          id: string
+          keywords: string[]
+          nickname: string
+          region: string
+          talents: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          bio?: string
+          created_at?: string
+          id?: string
+          keywords?: string[]
+          nickname?: string
+          region: string
+          talents?: string[]
+        }
+        Update: {
+          bio?: string
+          created_at?: string
+          id?: string
+          keywords?: string[]
+          nickname?: string
+          region?: string
+          talents?: string[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
