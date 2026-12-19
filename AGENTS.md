@@ -26,6 +26,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 4. 제품 목표와 완료 조건은 `PRD.md`, 화면·권한·상태 전이는 `SPEC.md`, 요청·응답은 `docs/API.md`에 반영한다. 필드가 바뀌면 예시와 사용하는 코드를 함께 점검한다. 운영에서 실제 요청 실패를 가짜 성공으로 대체하지 않는다.
 5. 코드 변경 후에는 관련 시나리오와 `npm run lint`, `npm run typecheck`, `npm run build`를 확인한다. 결과에는 바꾼 파일, 검증 결과, 미검증 범위와 상대 개발자가 알아야 할 변경을 남긴다.
 6. 대화 원문과 인증 정보는 공개 저장소에 넣지 않는다. [AI 협업 가이드](./docs/AI.md)에 역할별 요청 예시와 기록 방법이 있다.
+7. 화면 퍼블리싱, 공통 UI 구현, 디자인 제안·리뷰를 시작하기 전에 [디자인 콘셉트](./docs/wemo-design-concept.md)를 읽는다. 확정된 세계관과 테마 범위를 적용하고, 검토 중인 그래픽·모션은 제안으로 다룬다. 실제 컬러와 그라데이션은 [공통 토큰](./src/app/wemo-colors.css), 화면 동작과 상태는 [개발 명세](./SPEC.md)를 따른다.
 
 ### 역할과 파일 분리
 
