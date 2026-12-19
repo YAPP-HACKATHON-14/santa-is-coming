@@ -1,0 +1,111 @@
+/* 공통 색상은 여기서 수정합니다. 화면과 그라데이션은 이 값을 참조합니다. */
+@theme static {
+  --color-wemo-blue-50: #eff9ff;
+  --color-wemo-blue-100: #dcf2ff;
+  --color-wemo-blue-200: #b8e4ff;
+  --color-wemo-blue-300: #92d6ff;
+  --color-wemo-blue-400: #75caff;
+  --color-wemo-blue-500: #57beff;
+  --color-wemo-blue-600: #1594d4;
+  --color-wemo-blue-700: #00689f;
+  --color-wemo-blue-800: #07527a;
+  --color-wemo-blue-900: #123f5b;
+  --color-wemo-blue-950: #09283d;
+
+  --color-wemo-gold-50: #fffaef;
+  --color-wemo-gold-100: #fff2d7;
+  --color-wemo-gold-200: #ffe4af;
+  --color-wemo-gold-300: #ffd58d;
+  --color-wemo-gold-400: #ffc674;
+  --color-wemo-gold-500: #ffb858;
+  --color-wemo-gold-600: #da902e;
+  --color-wemo-gold-700: #965711;
+  --color-wemo-gold-800: #76440f;
+  --color-wemo-gold-900: #603810;
+  --color-wemo-gold-950: #392009;
+
+  --color-wemo-orange-50: #fff4ee;
+  --color-wemo-orange-100: #ffe5d6;
+  --color-wemo-orange-200: #ffccaf;
+  --color-wemo-orange-300: #ffb391;
+  --color-wemo-orange-400: #ff9e73;
+  --color-wemo-orange-500: #ff8956;
+  --color-wemo-orange-600: #df6938;
+  --color-wemo-orange-700: #a74924;
+  --color-wemo-orange-800: #873a20;
+  --color-wemo-orange-900: #6c301d;
+  --color-wemo-orange-950: #411a0e;
+
+  --color-wemo-coral-50: #fff1f1;
+  --color-wemo-coral-100: #ffdfdf;
+  --color-wemo-coral-200: #ffc4c4;
+  --color-wemo-coral-300: #ffa4a4;
+  --color-wemo-coral-400: #ff7c7c;
+  --color-wemo-coral-500: #fe5656;
+  --color-wemo-coral-600: #e33f48;
+  --color-wemo-coral-700: #b9323d;
+  --color-wemo-coral-800: #9c2933;
+  --color-wemo-coral-900: #7d2630;
+  --color-wemo-coral-950: #481318;
+
+  --color-wemo-ink: #1e1e1e;
+  --color-wemo-surface: #fffaf6;
+  --color-wemo-card: #ffffff;
+  --color-wemo-border: #e9e0da;
+  --color-wemo-muted: #6b625c;
+  --color-wemo-on-primary: #ffffff;
+
+  /* 역할별 색상 */
+  --color-wemo-brand: var(--color-wemo-coral-500);
+  --color-wemo-primary: var(--color-wemo-coral-700);
+  --color-wemo-primary-hover: var(--color-wemo-coral-800);
+  --color-wemo-info: var(--color-wemo-blue-700);
+  --color-wemo-reward: var(--color-wemo-gold-500);
+  --color-wemo-engage: var(--color-wemo-orange-500);
+}
+
+/* 브랜드 강조, 대표 비주얼, 넓은 배경, 주요 버튼 순서 */
+:root {
+  --wemo-gradient-brand: linear-gradient(
+    135deg,
+    var(--color-wemo-gold-500) 0%,
+    var(--color-wemo-orange-500) 50%,
+    var(--color-wemo-coral-500) 100%
+  );
+  --wemo-gradient-signature: linear-gradient(
+    135deg,
+    var(--color-wemo-blue-500) 0%,
+    var(--color-wemo-blue-200) 23%,
+    var(--color-wemo-gold-100) 42%,
+    var(--color-wemo-gold-500) 58%,
+    var(--color-wemo-orange-500) 76%,
+    var(--color-wemo-coral-500) 100%
+  );
+  --wemo-gradient-soft: linear-gradient(
+    135deg,
+    var(--color-wemo-gold-100) 0%,
+    var(--color-wemo-orange-100) 50%,
+    var(--color-wemo-coral-100) 100%
+  );
+  --wemo-gradient-action: linear-gradient(
+    135deg,
+    var(--color-wemo-orange-700) 0%,
+    var(--color-wemo-primary) 100%
+  );
+}
+
+@utility bg-wemo-gradient-brand {
+  background-image: var(--wemo-gradient-brand);
+}
+
+@utility bg-wemo-gradient-signature {
+  background-image: var(--wemo-gradient-signature);
+}
+
+@utility bg-wemo-gradient-soft {
+  background-image: var(--wemo-gradient-soft);
+}
+
+@utility bg-wemo-gradient-action {
+  background-image: var(--wemo-gradient-action);
+}
