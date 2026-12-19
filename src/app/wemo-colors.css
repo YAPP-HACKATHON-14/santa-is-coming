@@ -89,13 +89,13 @@
   );
   --wemo-gradient-action: radial-gradient(
     ellipse at 50% 31%,
-    #328fff 0%,
-    #61a9ff 43%,
-    #b3d9ff 80%,
-    #effaff 100%
+    var(--color-wemo-orange-500) 0%,
+    var(--color-wemo-orange-400) 43%,
+    var(--color-wemo-orange-200) 80%,
+    var(--color-wemo-orange-50) 100%
   );
-  --wemo-button-shadow: inset 0 0 9px 3px #edfaffcc, inset 0 1px 2px 1px #ffffff,
-    0 4px 21px -7px #388cff80;
+  --wemo-button-shadow: inset 0 0 9px 3px #fff4eecc, inset 0 1px 2px 1px #ffffff,
+    0 4px 21px -7px #df693880;
 }
 
 @utility bg-wemo-gradient-brand {
