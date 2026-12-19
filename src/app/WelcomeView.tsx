@@ -31,7 +31,7 @@ function Invitation({ firstVisit }: WelcomeProps) {
         </nav>
       </header>
       <section className="mx-auto grid max-w-xl justify-items-center gap-y-6 px-5 pt-6 text-center sm:px-8 md:max-w-6xl md:grid-cols-[45fr_55fr] md:items-center md:justify-items-start md:gap-x-6 md:gap-y-8 md:py-14 md:text-left">
-        <div className="md:self-end">
+        <div className={firstVisit ? "md:row-span-2 md:self-center" : "md:self-end"}>
           <h1 className="text-[clamp(2rem,9.5vw,3rem)] leading-[1.2] font-black tracking-[-0.055em] md:text-[clamp(2.25rem,4.6vw,3.625rem)]">
             혼자인 사람들에게<br />
             <span className="text-wemo-coral-600">산타</span>가 되어 주세요
@@ -46,10 +46,11 @@ function Invitation({ firstVisit }: WelcomeProps) {
           width={1280} height={853} loading="eager" fetchPriority="high" unoptimized
           className="h-auto w-full rounded-[2rem_0.875rem_2rem_2rem] shadow-xl shadow-wemo-orange-100/70 md:col-start-2 md:row-span-2 md:row-start-1 md:rounded-[3.5rem_1.25rem_3.5rem_3.5rem]"
         />
-        <div className="w-full md:self-start">
-          <StartLink firstVisit={firstVisit} />
-          {firstVisit && <p className="mt-3 text-sm text-wemo-muted">체험용으로 카카오 인증 없이 시작해요.</p>}
-        </div>
+        {!firstVisit && (
+          <div className="w-full md:self-start">
+            <StartLink firstVisit={false} />
+          </div>
+        )}
       </section>
     </div>
   );
@@ -184,6 +185,7 @@ export function WelcomeView({ firstVisit = true }: { firstVisit?: boolean }) {
       </section>
       <footer className="bg-linear-to-b from-wemo-surface to-wemo-gold-50 px-5 pb-14 text-center">
         <StartLink firstVisit={firstVisit} />
+        {firstVisit && <p className="mt-3 text-sm text-wemo-muted">체험용으로 카카오 인증 없이 시작해요.</p>}
       </footer>
     </main>
   );
