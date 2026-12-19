@@ -35,7 +35,7 @@ Supabase나 OpenAI 키 없이 실제 화면을 예시 데이터로 디자인할 
 USE_MOCK_DATA=true
 ```
 
-[화면 미리보기](http://localhost:3000/dev)에서 41개 예시 중 원하는 상태를 누르세요. 포트가 다르면 터미널에 표시된 로컬 주소 뒤에 `/dev`를 붙이세요. 상단 **화면 선택**으로 언제든 돌아올 수 있습니다.
+[화면 미리보기](http://localhost:3000/dev)에서 42개 예시 중 원하는 상태를 누르세요. 포트가 다르면 터미널에 표시된 로컬 주소 뒤에 `/dev`를 붙이세요. 상단 **화면 선택**으로 언제든 돌아올 수 있습니다.
 
 | 확인할 화면 | 시작 예시 |
 | --- | --- |
@@ -44,7 +44,7 @@ USE_MOCK_DATA=true
 | 팟 만들기 | 개인팟·기관팟 작성, AI 초안 완성 → 등록 → 내가 만든 팟 확인 |
 | 활동과 후기 | 신청·모집 내역과 빈 상태, 팟 방, 출석 관리, 내 출석, 후기 작성·완료 |
 | 정산과 기부 | 개인팟 반환, 기관팟 물품 선택과 기부, 증빙 4종 미리보기·다운로드 |
-| 설정과 기관 관리 | 기관 담당자 체험하기, 기관 신청·승인 대기, 승인된 기관, 운영자 승인, 물품 선택과 권한 없음 |
+| 설정과 기관 관리 | 위시리스트 미리보기, 기관 모의 인증, 기존 신청 이어서 승인, 승인된 기관, 기관 승인 관리, 위시리스트 관리, 기관 권한 없음, 다시 체험하기 |
 | 이력과 프로필 | 마감 전 신청 취소, 기부 이력·증빙, 빈 이력, 받은 후기와 기관 공개 프로필 |
 
 선택한 화면에서 이어서 작업하면 현재 탭의 `sessionStorage`에만 반영됩니다. 다른 상태를 선택하거나 **목업 초기화**를 누르면 이 탭의 예시와 작성 중인 목업 초안이 초기화됩니다. 가상 정보만 입력하세요. 실제 계정·DB·결제에 영향을 주지 않으며 AI 초안은 고정 예시입니다.
@@ -127,13 +127,18 @@ USE_MOCK_DATA=true
 
 ## S13~S16 프론트 인계
 
-**심사위원용 체험** · 설정에서 **기관 담당자 체험하기**를 누르거나 [위시리스트 체험](https://wimo-yapp14.vercel.app/settings/organization-demo)을 직접 열면 로그인과 승인 없이 물품을 선택하고 참여자에게 보일 목록을 확인할 수 있습니다. 선택을 초기화할 수 있으며, 계정·DB에 저장하거나 기관 권한을 부여하지 않습니다.
+**기관팟 만들기** · 온보딩 후 [설정](https://wimo-yapp14.vercel.app/settings)에서 **기관 인증하고 팟 만들기**를 한 번 누르세요. 모의 이메일 확인과 승인 후 기관팟 작성 화면이 열립니다. 메일 발송이나 인증번호 입력은 없습니다. 기관명과 장소는 팟에 공개되므로 예시 정보만 사용하세요. 사용자마다 `[체험]`으로 시작하는 새 기관을 만들며 기존 기관에 소속되거나 운영자 권한을 받지 않습니다.
 
-기관 승인 신청은 온보딩 후 팟 목록의 **설정**에서 시작합니다. [기관 API](./src/lib/api/organization.ts)와 [이력·공개 프로필·취소 API](./src/lib/api/account-activity.ts)는 로컬 목업에서도 같은 화면으로 연결됩니다.
+**공개 미리보기** · [위시리스트 미리보기](https://wimo-yapp14.vercel.app/settings/organization-demo)에서 로그인 없이 물품을 골라 참여자에게 보일 목록을 확인할 수 있습니다. 이 화면은 선택을 저장하거나 권한을 부여하지 않습니다.
+
+**다시 체험하기** · 설정 하단의 **다시 체험하기**에서 **취소**하면 현재 계정을 유지합니다. **다시 시작하기**를 누르면 이 브라우저의 익명 세션을 끝내고 첫 화면으로 돌아갑니다. 기존 신청과 포인트 기록은 서버에 남고 공개 팟도 유지됩니다. 종료한 익명 계정은 복구할 수 없습니다. 다음 온보딩을 마치면 새 계정이 만들어집니다.
+
+[기관 API](./src/lib/api/organization.ts)와 [이력·공개 프로필·취소 API](./src/lib/api/account-activity.ts)는 로컬 목업에서도 같은 화면으로 연결됩니다.
 
 | 경로 | 디자인 파일 | 유지할 동작 |
 | --- | --- | --- |
-| S13 `/settings` | [SettingsView](./src/app/settings/SettingsView.tsx) | 체험은 `/settings/organization-demo`로 바로 이동합니다. 별도 신청은 모의 이메일 확인까지 한 번에 처리하고 `me.orgStatus`에 따라 승인 대기 또는 기관 메뉴를 표시합니다. `onSubmit`과 `onRefresh`를 구분합니다. |
+| S13 `/settings` | [SettingsView](./src/app/settings/SettingsView.tsx) | 신청 → 모의 이메일 확인 → 모의 승인을 순서대로 처리합니다. `EMAIL_VERIFIED`인 경우 **모의 승인하고 기관팟 만들기**로 이어갑니다. 이미 승인된 계정은 **기관팟 만들기**로 바로 이동합니다. 성공하면 `/pods/new?as=organization`으로 이동합니다. |
+| S13 설정 하단 | [RestartView](./src/app/settings/RestartView.tsx) | 취소·확인을 구분하고 [다시 시작 요청](./src/lib/api/restart.ts)에 현재 `Me.id`를 전달합니다. 계정이 바뀌었으면 새로고침을 안내합니다. |
 | 운영자 `/admin/organization-requests` | [OrganizationRequestsView](./src/app/admin/organization-requests/OrganizationRequestsView.tsx) | 대기 중인 다른 신청만 확인합니다. `onSelect` 후 `onApprove`로 승인하고 목록을 갱신합니다. |
 | S14 `/wishlist` | [WishlistView](./src/app/wishlist/WishlistView.tsx) | 승인된 기관만 `onToggle`과 `onSave`로 물품 전체를 교체합니다. 모두 해제하면 기부가 중지됩니다. 버전 충돌 시 최신 목록을 다시 읽습니다. |
 | S15 `/history` | [HistoryView](./src/app/history/HistoryView.tsx) | `onType`으로 필터를 바꾸고 `onMore`로 다음 이력을 봅니다. 거래 금액과 실제 잔액 변화를 나눠 표시하고 기부 건은 S11로 연결합니다. |
@@ -141,10 +146,11 @@ USE_MOCK_DATA=true
 
 **로컬 시연 순서**
 
-1. `/dev` → **기관 담당자 체험하기**에서 물품 선택과 미리보기, 초기화를 확인하세요. 별도 **기관 신청** 예시에서는 **기관 승인 신청**을 펼쳐 미리 채워진 가상 정보를 확인·수정하고 **모의 인증하고 승인 신청하기**를 한 번 눌러 승인 대기로 이동하세요. 메일 발송이나 인증번호 입력은 없습니다.
-2. **기관 승인 관리**는 다른 신청을 심사하는 운영자 예시입니다. **위시리스트 관리**에서는 품목 변경 후 내 설정 → 내 신청 내역 → 보증금 정산하기에서 반영된 물품을 확인하세요. 메뉴에서 다른 상태를 선택하면 새 예시로 바뀝니다.
+1. `/dev` → **기관 모의 인증** 또는 **기존 신청 이어서 승인**에서 기관팟 작성까지 진행하세요. 기관팟이 기본으로 선택되고 개인팟으로 전환할 수 있습니다. AI 초안을 수정해 직접 등록하세요. 새 기관의 위시리스트에는 아직 선택한 물품이 없습니다.
+2. **위시리스트 미리보기**에서는 물품 선택과 초기화를, **기관 승인 관리**에서는 운영자의 수동 승인을 확인하세요. **위시리스트 관리**에서는 품목 변경 후 내 설정 → 내 신청 내역 → 보증금 정산하기에서 반영된 물품을 확인하세요. 메뉴에서 다른 상태를 선택하면 새 예시로 바뀝니다.
 3. **마감 전 신청 취소**에서 취소를 확정한 뒤 지갑의 반환 이력을 확인하세요. 시연에서는 전액 반환하고 마감 전에 자리가 남으면 다시 신청할 수 있습니다. 최종 정책은 PM 결정 전입니다.
 4. **포인트 이력 · 기부 증빙**에서 물품 기부만 골라 증빙을 열고 **개인 프로필 · 받은 후기**에서 완료 팟과 후기 작성자 링크를 확인하세요.
+5. **다시 체험하기**에서 취소와 재시작을 차례로 확인하세요. 재시작 후 새 사용자로 온보딩할 수 있고 직접 등록한 모집 중인 팟은 남습니다. **목업 초기화**를 누르면 예시 전체를 초기화합니다.
 
 ## 개발 시작점
 
@@ -182,9 +188,9 @@ S12는 기존 9개 테이블과 [팟 생성 마이그레이션](./supabase/migra
 
 S7~S9는 [출석·후기 마이그레이션](./supabase/migrations/20261219055126_pod_room_attendance_reviews.sql)의 `pod_activity` 함수와 `private.attendance_events`를 사용합니다. 테이블은 누적 10개입니다. 후기는 기존 신청에 저장합니다.
 
-S10~S11은 [정산 마이그레이션](./supabase/migrations/20261219060230_deposit_settlement_and_donation_proofs.sql)의 `settlement` 함수와 `private.items`, `private.donation_orders`를 사용합니다. 테이블은 누적 12개입니다. 기본 물품은 4개이며 시연 기관만 물품 목록이 미리 연결됩니다. 별도 테스트 DB의 시연 데이터에서 [정산 검증 SQL](./tests/settlement.sql)을 실행하면 검증 후 롤백합니다.
+S10~S11은 [정산 마이그레이션](./supabase/migrations/20261219060230_deposit_settlement_and_donation_proofs.sql)의 `settlement` 함수와 `private.items`, `private.donation_orders`를 사용합니다. 테이블은 누적 12개입니다. 기본 물품은 4개이며 기존 시연 데이터에만 물품 목록이 미리 연결됩니다. 별도 테스트 DB의 시연 데이터에서 [정산 검증 SQL](./tests/settlement.sql)을 실행하면 검증 후 롤백합니다.
 
-S13~S16은 기존 12개 테이블에 [공개 ID](./supabase/migrations/20261219061708_public_profile_identity.sql), [기관 승인과 위시리스트](./supabase/migrations/20261219061714_organization_approval_wishlist.sql), [이력·프로필·취소](./supabase/migrations/20261219061718_account_history_profile_cancellation.sql), [원장 정책 통합](./supabase/migrations/20261219061829_consolidate_participant_ledger_policy.sql)을 순서대로 적용합니다. [기관 SQL 테스트](./tests/organizations.sql)와 [이력·프로필 SQL 테스트](./tests/account-activity.sql)는 시연 계정을 사용한 뒤 롤백합니다.
+S13~S16은 기존 12개 테이블에 [공개 ID](./supabase/migrations/20261219061708_public_profile_identity.sql), [기관 승인과 위시리스트](./supabase/migrations/20261219061714_organization_approval_wishlist.sql), [이력·프로필·취소](./supabase/migrations/20261219061718_account_history_profile_cancellation.sql), [원장 정책 통합](./supabase/migrations/20261219061829_consolidate_participant_ledger_policy.sql), [체험 기관 모의 승인](./supabase/migrations/20261219064155_approve_personal_demo_organization.sql)을 순서대로 적용합니다. [기관 SQL 테스트](./tests/organizations.sql), [모의 승인 SQL 테스트](./tests/demo-approval.sql)와 [이력·프로필 SQL 테스트](./tests/account-activity.sql)는 시연 계정을 사용한 뒤 롤백합니다.
 
 `main`에 푸시하면 [GitHub Actions](./.github/workflows/deploy.yml)가 [운영 사이트](https://wimo-yapp14.vercel.app)에 앱을 배포합니다. DB 마이그레이션은 별도로 적용하세요. 운영 환경 변수는 Vercel 프로젝트의 Production에 설정합니다.
 
@@ -206,4 +212,6 @@ npm run build
 
 프로덕션 빌드를 로컬에서 실행하려면 빌드 후 `npm start`를 사용하세요.
 
-`ORG_TEST_ORIGIN=http://localhost:3000 ACCOUNT_TEST_ORIGIN=http://localhost:3000 node --test tests/organization.test.mjs tests/account-activity.test.mjs`로 비로그인 차단과 공개 프로필을 확인합니다. 별도 테스트 환경에서 `ORG_TEST_WRITE=1`, `ACCOUNT_TEST_WRITE=1`도 설정하면 테스트 프로필과 모의 기관 신청 기록이 남습니다.
+`ORG_TEST_ORIGIN=http://localhost:3000 ACCOUNT_TEST_ORIGIN=http://localhost:3000 node --test tests/organization.test.mjs tests/account-activity.test.mjs`로 비로그인 차단과 공개 프로필을 확인합니다. 별도 테스트 환경에서 `ORG_TEST_WRITE=1`, `ACCOUNT_TEST_WRITE=1`도 설정하면 테스트 프로필과 기관 신청·모의 승인 기록이 남습니다.
+
+`RESTART_TEST_ORIGIN=http://localhost:3000 node --test tests/restart.test.mjs`로 비로그인·다른 출처 요청 차단을 확인합니다. 테스트 환경에서 `RESTART_TEST_WRITE=1`을 추가하면 익명 프로필 한 건을 만들어 계정 불일치 거절, 세션 쿠키 제거와 공개 프로필 보존까지 확인합니다.
