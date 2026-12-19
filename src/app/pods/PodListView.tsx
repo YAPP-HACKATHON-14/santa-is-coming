@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Button } from "@/components/Button";
+import { Button, ButtonLink } from "@/components/Button";
 import { FilterPill } from "@/components/FilterPill";
 import { PodCardLink } from "@/components/PodCardLink";
 import type { Organizer, PodCard } from "@/lib/api/pods";
@@ -123,13 +123,17 @@ export default function PodListView({
           <Link className="py-3" href="/wallet">포인트 지갑</Link>
         </nav>
       )}
-      <h1 className="mt-7 text-[1.7rem] leading-tight font-extrabold tracking-tight">
+      <nav aria-label="봉사팟 바로가기" className="mt-8 grid grid-cols-2 gap-4">
+        <ButtonLink href="#pod-list" variant="tile">
+          봉사팟<br />탐색하기
+        </ButtonLink>
+        <ButtonLink href="/pods/new" variant="tile">
+          봉사팟<br />만들기
+        </ButtonLink>
+      </nav>
+      <h1 id="pod-list" className="mt-10 scroll-mt-5 text-[1.7rem] leading-tight font-extrabold tracking-tight">
         {region || "전체 동네"} 봉사팟
       </h1>
-      <Link href="/pods/new" className="mt-4 flex min-h-14 items-center justify-between gap-3 rounded-2xl bg-wemo-gradient-soft px-4 py-3 font-bold">
-        <span>✨ AI로 봉사팟 만들기</span>
-        <span aria-hidden="true" className="text-xl">→</span>
-      </Link>
       <form
         role="search"
         className="mt-5 flex gap-2"
