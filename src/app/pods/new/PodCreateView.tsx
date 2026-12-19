@@ -207,9 +207,9 @@ function Deposit({ deposit, balance, shortfall, retrying }: PodCreateProps) {
 }
 
 export default function PodCreateView(props: PodCreateProps) {
-  const { busy, retrying, error, next, deposit, onSubmit } = props;
+  const { busy, retrying, error, next, deposit, onSubmit, issue, canCreate } = props;
   return (
-    <form autoComplete="off" className="space-y-5" onSubmit={(event) => event.preventDefault()}>
+    <form autoComplete="off" className="-mb-12 space-y-5 [&_input]:scroll-mb-32 [&_textarea]:scroll-mb-32" onSubmit={(event) => event.preventDefault()}>
       <fieldset className="min-w-0 space-y-6" disabled={!!busy || retrying}>
         <OrganizationFields {...props} />
         <DraftEditor {...props} />
@@ -217,15 +217,31 @@ export default function PodCreateView(props: PodCreateProps) {
       </fieldset>
       <Deposit {...props} />
       {error && <p role="alert" className="font-semibold text-wemo-primary">{error.message}</p>}
-      {next && <p className={note}>작성한 내용은 이 탭에 보관돼요. 돌아와서 직접 등록해 주세요.</p>}
-      <Button className="w-full" type="button" disabled={!!busy} onClick={(event) => {
-        if (next || retrying || event.currentTarget.form?.reportValidity()) onSubmit();
-      }}>
-        {busy === "submit" ? "등록 중…" : retrying ? "같은 요청으로 다시 시도"
-          : next === "verify" ? "모의 본인인증 하기" : next === "wallet" ? "포인트 충전하기"
-          : deposit ? points(deposit) + " 맡기고 팟 등록하기" : "기관팟 등록하기"}
-      </Button>
       <Link className={secondary} href="/my-pods">내가 모집한 팟 보기</Link>
+      {next && (
+        <div className="space-y-3">
+          <p className={note}>작성한 내용은 이 탭에 보관돼요. 돌아와서 직접 등록해 주세요.</p>
+          <Button className="w-full" type="button" disabled={!!busy} onClick={onSubmit}>
+            {next === "verify" ? "모의 본인인증 하기" : "포인트 충전하기"}
+          </Button>
+        </div>
+      )}
+      <div className="sticky bottom-0 z-10 -mx-5 space-y-2 border-t border-wemo-border bg-wemo-surface px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {issue && !error && <p id="create-hint" className={note + " text-center"}>{issue}</p>}
+        <Button
+          className="w-full disabled:border-wemo-border disabled:bg-wemo-ink/5 disabled:bg-none disabled:text-wemo-muted disabled:opacity-100 disabled:shadow-none"
+          type="button"
+          disabled={!canCreate}
+          aria-describedby={issue && !error ? "create-hint" : undefined}
+          onClick={(event) => {
+            if (retrying || event.currentTarget.form?.reportValidity()) onSubmit();
+          }}
+        >
+          {busy === "submit" ? "등록 중…" : retrying ? "같은 요청으로 다시 시도"
+            : !canCreate ? "봉사팟 만들기"
+            : deposit ? points(deposit) + " 맡기고 봉사팟 만들기" : "기관팟 등록하기"}
+        </Button>
+      </div>
     </form>
   );
 }

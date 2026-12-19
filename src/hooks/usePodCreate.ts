@@ -80,6 +80,32 @@ function registration(form: CreateForm, startsAt: string): CreatePod {
         safetyNotice: form.safetyNotice.trim(), wishlistEnabled: form.wishlistEnabled };
 }
 
+function integerInRange(raw: string, min: number, max: number) {
+  const value = Number(raw);
+  return raw.trim() !== "" && Number.isInteger(value) && value >= min && value <= max;
+}
+
+function registrationIssue(form: CreateForm, cutoff: number, now: number) {
+  if (!form.title.trim() || !form.description.trim()) return "제목과 활동 소개를 입력해 주세요.";
+  if (form.organizerType === "INDIVIDUAL") {
+    if (!form.neighborhood.trim() || !form.place.trim()) return "활동 동네와 모임 장소를 입력해 주세요.";
+  } else if (!form.targetInfo.trim() || !form.safetyNotice.trim()) {
+    return "봉사 대상과 안전 안내를 입력해 주세요.";
+  }
+  if (!Number.isFinite(cutoff)) return "봉사 날짜와 시작 시간을 선택해 주세요.";
+  if (cutoff <= now) return "모집은 봉사 5일 전에 마감돼요. 더 늦은 일시를 골라 주세요.";
+  if (!integerInRange(form.minimum, 1, 1000)) return "최소 인원을 1~1,000명 사이로 입력해 주세요.";
+  if (form.maximum && !integerInRange(form.maximum, Number(form.minimum), 1000)) {
+    return "최대 인원은 최소 인원 이상, 1,000명 이하로 입력해 주세요.";
+  }
+  if (form.ageType === "RANGE" && (!integerInRange(form.minAge, 0, 120)
+    || !integerInRange(form.maxAge, Number(form.minAge), 120))) {
+    return "나이는 0~120세 사이로, 최소 나이부터 순서대로 입력해 주세요.";
+  }
+  if (form.ageType !== "NONE" && !form.reason.trim()) return "연령 제한 사유를 입력해 주세요.";
+  return null;
+}
+
 export function usePodCreate({ me, wallet, storageKey, firstDate, form: initial, pendingKey }: Creator) {
   const [form, setForm] = useState(initial);
   const [busy, setBusy] = useState<"generate" | "submit" | null>(null);
@@ -103,6 +129,16 @@ export function usePodCreate({ me, wallet, storageKey, firstDate, form: initial,
     : !me.identityVerified || error?.code === "NEEDS_VERIFICATION" ? "verify"
     : shortfall > 0 || error?.code === "INSUFFICIENT_POINTS" ? "wallet" : null;
 
+  // Expire a valid form if the recruitment deadline passes while the editor is open.
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!Number.isFinite(cutoff) || cutoff <= now) return;
+    const timer = window.setTimeout(() => setNow(Date.now()), Math.min(cutoff - Date.now(), 2_147_483_647));
+    return () => window.clearTimeout(timer);
+  }, [cutoff, now]);
+  const issue = retryKey ? null : registrationIssue(form, cutoff, now);
+  const canCreate = !busy && !next && !issue && (individual || !!organization);
+
   function onChange(patch: Partial<CreateForm>) {
     if (lock.current || retryKey) return;
     setForm({ ...form, ...patch });
@@ -114,7 +150,7 @@ export function usePodCreate({ me, wallet, storageKey, firstDate, form: initial,
   async function onGenerate() {
     if (lock.current || retryKey || !form.brief.trim() || (!individual && !organization)) return;
     const minimum = Number(form.minimum);
-    if (form.minimum && (!Number.isInteger(minimum) || minimum < 1 || minimum > 1000)) {
+    if (form.minimum && !integerInRange(form.minimum, 1, 1000)) {
       setDraftError({ code: "INVALID_FIELD", message: "최소 인원을 1~1,000명 사이로 적어 주세요." });
       return;
     }
@@ -155,12 +191,8 @@ export function usePodCreate({ me, wallet, storageKey, firstDate, form: initial,
       return;
     }
     if (!retryKey) {
-      if (!form.title.trim() || !form.description.trim()) return invalid("제목과 소개를 모두 입력해 주세요.");
-      if (individual && (!form.neighborhood.trim() || !form.place.trim())) return invalid("동네와 모임 장소를 적어 주세요.");
-      if (!individual && (!form.targetInfo.trim() || !form.safetyNotice.trim())) return invalid("봉사 대상과 안전 안내를 적어 주세요.");
-      if (!deadline || cutoff <= Date.now()) return invalid("모집은 봉사 5일 전에 마감돼요. 더 늦은 일시를 골라 주세요.");
-      if (form.ageType === "RANGE" && (!form.minAge || !form.maxAge)) return invalid("최소 나이와 최대 나이를 모두 입력해 주세요.");
-      if (form.ageType !== "NONE" && !form.reason.trim()) return invalid("나이 제한 사유를 적어 주세요.");
+      const problem = registrationIssue(form, cutoff, Date.now());
+      if (problem) return invalid(problem);
       if (!globalThis.crypto?.randomUUID) return invalid("HTTPS로 위모를 열고 다시 시도해 주세요.");
     }
     // A lost response may already have moved points. Replay only the original submission.
@@ -185,6 +217,6 @@ export function usePodCreate({ me, wallet, storageKey, firstDate, form: initial,
 
   return {
     form, organization, firstDate, deadline, deposit, balance, shortfall, next, preview: isBrowserPreview(),
-    busy, retrying: !!retryKey, error, draftError, previous, onChange, onGenerate, onSubmit,
+    busy, canCreate, issue, retrying: !!retryKey, error, draftError, previous, onChange, onGenerate, onSubmit,
   };
 }
