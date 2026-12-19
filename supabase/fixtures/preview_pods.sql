@@ -20,7 +20,20 @@ begin
   values
     (host_id, '14a22026-1000-4000-8000-000000000001', '동네산타', now() - interval '25 minutes'),
     (staff_id, '14a22026-1000-4000-8000-000000000002', '온기지기', now() - interval '25 minutes')
-  on conflict (user_id) do nothing;
+  -- S13 now initializes a card during onboarding. Only provision the two
+  -- dedicated, unused test profiles supplied above. Never reset an active account.
+  on conflict (user_id) do update
+    set public_id = excluded.public_id, display_name = excluded.display_name
+    where not exists (select 1 from private.pods where created_by=excluded.user_id)
+      and not exists (select 1 from private.applications where user_id=excluded.user_id)
+      and not exists (select 1 from private.organization_access where user_id=excluded.user_id);
+  if (select count(*) from private.accounts
+      where (user_id,public_id) in (
+        (host_id,'14a22026-1000-4000-8000-000000000001'::uuid),
+        (staff_id,'14a22026-1000-4000-8000-000000000002'::uuid)
+      )) <> 2 then
+    raise exception '시연용으로만 쓰는 새 테스트 계정 두 개가 필요합니다.';
+  end if;
 
   -- 담당자 한 명의 이전 소속 세 곳과 현재 소속 한 곳을 순서대로 기록한다.
   -- 네 기관 모두 등록 당시 소속을 참조한다. 현재 담당 권한은 성수동 한 곳에만 있다.
