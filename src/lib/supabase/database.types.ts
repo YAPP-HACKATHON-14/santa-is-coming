@@ -74,6 +74,10 @@ export type Database = {
         }
         Returns: Json[]
       }
+      settlement: {
+        Args: { p_action: string; p_id: string; p_input: Json; p_key?: string }
+        Returns: Json
+      }
     }
     Enums: {
       [_ in never]: never

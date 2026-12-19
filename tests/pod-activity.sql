@@ -49,7 +49,7 @@ begin
   room := public.pod_activity('room',manual,'{}');
   assert room#>>'{data,members,0,id}'='u_14a22026-1000-4000-8000-000000000001';
   assert (room#>'{data,members,0}')-array['id','nickname','profileImageUrl']='{}';
-  assert public.pod_activity('mine',manual,'{}')->'data'=
+  assert (public.pod_activity('mine',manual,'{}')->'data')-'depositId'=
     '{"status":"PENDING","auto":false,"confirmedAt":null,"review":null}'::jsonb;
   assert public.pod_activity('review',manual,'{"body":"좋아요"}','early')#>>'{error,code}'='NOT_ATTENDED';
   perform set_config('request.jwt.claim.sub',staff::text,true);

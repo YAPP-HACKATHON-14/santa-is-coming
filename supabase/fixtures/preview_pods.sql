@@ -113,3 +113,12 @@ begin
   end loop;
 end;
 $s2$;
+
+-- Support both the original S2-only test DB and a full S10 installation.
+do $wishlist$
+begin
+  if to_regprocedure('private.seed_demo_wishlist()') is not null then
+    perform private.seed_demo_wishlist();
+  end if;
+end;
+$wishlist$;
