@@ -40,8 +40,8 @@ function Invitation({ firstVisit }: WelcomeProps) {
             <span className="text-wemo-coral-600">산타</span>가 되어 주세요
           </h1>
           <p className="mt-4 text-[clamp(0.875rem,4vw,1.125rem)] leading-relaxed font-medium tracking-tight text-pretty text-wemo-muted sm:mt-6 md:text-[clamp(0.95rem,1.5vw,1.125rem)]">
-            동네 이웃과 봉사팟으로 함께 다녀오고,<br />
-            기관에 꼭 필요한 물품을 선물로 전해요.
+            동네 이웃과 함께 봉사를 다녀오고,<br />
+            산타처럼 선물도 같이 전해 주세요.
           </p>
         </div>
         <Image
@@ -107,8 +107,8 @@ function WhyTogether() {
             <p className="mt-1 leading-relaxed text-pretty text-wemo-muted">받는 사람이 직접 고른 위시리스트가 있으면, 무엇을 선물할지 고민하는 시간과 부담을 덜 수 있어요.</p>
           </li>
           <li className="pt-5">
-            <h3 className="text-lg font-extrabold tracking-tight">함께한 하루를 선물로 이어요</h3>
-            <p className="mt-1 leading-relaxed text-pretty text-wemo-muted">오늘 만난 이웃이 떠오를 때, 그 마음을 전해 보세요. 기관팟에서 참석이 확인되면 바로 선물을 고를 수 있어요.</p>
+            <h3 className="text-lg font-extrabold tracking-tight">다녀온 직후가 가장 따뜻해요.</h3>
+            <p className="mt-1 leading-relaxed text-pretty text-wemo-muted">봉사 뒤의 따뜻한 마음, 워밍 글로우는 시간이 지나면 식어요. 그래서 마음이 가장 따뜻한 그때, 바로 선물을 전해요.</p>
           </li>
         </ul>
         <details className="mt-4 text-sm text-wemo-muted lg:self-start">
