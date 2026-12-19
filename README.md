@@ -2,7 +2,7 @@
 
 혼자 봉사에 나서기 망설여지는 사람이 동네 이웃과 크리스마스 봉사팟에 참여하는 웹앱입니다. 화면과 API를 하나의 Next.js App Router 프로젝트에서 개발합니다.
 
-**[배포 사이트](https://wimo-yapp14.vercel.app)** · 현재 임시 홈과 상태 확인 API가 동작합니다. 기획한 기능과 개발 진행 상황은 아래 문서에서 구분해 확인하세요.
+**[배포 사이트](https://wimo-yapp14.vercel.app)** · S1 온보딩과 내 동네 복원, 서버·DB 상태 확인을 지원합니다. 기획한 기능과 개발 진행 상황은 아래 문서에서 구분해 확인하세요.
 
 | 필요한 정보 | 읽을 문서 |
 | --- | --- |
@@ -26,6 +26,13 @@ npm run dev
 ```
 
 [홈 화면](http://localhost:3000)과 [API 상태](http://localhost:3000/api/health)는 환경 변수 없이 실행됩니다. API의 정상 응답은 `{"status":"ok"}`입니다.
+
+## S1 프론트 인계
+
+- [홈](http://localhost:3000)의 `src/app/HomeView.tsx`에서 시작해 [온보딩](http://localhost:3000/onboarding)의 [OnboardingView.tsx](./src/app/onboarding/OnboardingView.tsx)로 이동합니다. 카카오 버튼은 체험용 링크입니다.
+- [useOnboarding](./src/hooks/useOnboarding.ts)이 `step`과 `form`, `busy`, `error`를 관리합니다. View에서는 `onChange`, `onBack`, `onNext`, `onSubmit(false)`(완료), `onSubmit(true)`(동네만 저장)를 유지하세요.
+- 동네를 비워 두고 다음을 눌러 오류를 확인합니다. 프로필 단계에서 재능을 21자로 입력하면 입력을 유지하며 오류가 표시됩니다. 두 번 눌러도 저장 중에는 재제출되지 않습니다. 완료하거나 건너뛴 뒤 홈을 새로고침하면 동네와 닉네임이 복원됩니다.
+- 첫 방문을 다시 시험하려면 별도 브라우저 프로필을 사용하세요. 익명 계정은 사이트 데이터 삭제 후 복구할 수 없습니다. 사진 업로드와 S2 팟 목록은 후속 작업입니다.
 
 ## 개발 시작점
 
@@ -51,7 +58,7 @@ Tailwind는 Turbopack에 연결되어 있습니다. JSX의 `className`에 필요
 
 ## Supabase 연결
 
-화면 작업에는 DB 설정이 필요 없습니다. 서버에서 DB를 사용할 때만 Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key를 확인해 프로젝트 루트의 `.env.local`에 각각 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요.
+처음 진입해 폼을 보는 데는 DB 설정이 필요 없습니다. 저장·복원까지 확인하려면 익명 로그인을 켠 Supabase 프로젝트와 `profiles` 마이그레이션이 필요합니다. 서버에서 DB를 사용할 때만 Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key를 확인해 프로젝트 루트의 `.env.local`에 각각 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요.
 
 - [createPublicDbClient](./src/lib/supabase/server.ts)는 DB 상태 확인용입니다. 권한은 로그인하지 않은 `anon`입니다. 사용자별 조회·저장에는 검증된 세션이 필요합니다. 관리자 키나 DB 비밀번호를 넣지 마세요.
 - [로컬 DB 상태](http://localhost:3000/api/health/db)는 Postgres의 `db_health()`를 호출합니다. 성공하면 HTTP 200과 `{"status":"ok"}`, 설정 누락 또는 연결 실패 시 HTTP 503과 `{"status":"unavailable"}`을 반환합니다.
@@ -66,5 +73,7 @@ npm run lint
 npm run typecheck
 npm run build
 ```
+
+로컬 서버를 켠 상태에서 `ONBOARDING_TEST_ORIGIN=http://localhost:3000 node --test tests/onboarding.test.mjs`를 실행하면 세션과 입력 거절을 확인합니다. 앞에 `ONBOARDING_TEST_WRITE=1`을 추가하면 연결된 Supabase에 실제 익명 테스트 계정 두 개와 테스트 프로필을 만들고 재시도·복원도 확인합니다.
 
 프로덕션 빌드를 로컬에서 실행하려면 빌드 후 `npm start`를 사용하세요.
