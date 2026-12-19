@@ -1,4 +1,5 @@
 import type { Organizer, PodCard, PodDetail } from "@/lib/api/pods";
+import nearbyPods from "./preview/nearby-pods.json";
 
 // Same neighborhoods as preview_pods.sql, with independent IDs and no user records.
 const activities = [
@@ -92,16 +93,26 @@ export function previewDetails(): PodDetail[] {
   const day = 86_400_000;
   const todayKst = Math.floor((Date.now() + 9 * 3_600_000) / day) * day;
 
-  return activities.map((activity, index) => {
+  // Keep the first eight fixture IDs stable for the existing /dev scenarios.
+  const examples = [
+    ...activities.map((item, index) => ({
+      ...item, days: 6 + index, hour: item.organization ? 14 : 10,
+      minParticipants: item.organization ? 3 : 2,
+    })),
+    ...nearbyPods.map(item => ({ ...item, applicantCount: 0 })),
+  ];
+  const orgIds = new Map<string, string>();
+  return examples.map((activity, index) => {
     const org = activity.organization;
-    const start = todayKst + (6 + index) * day + (org ? 5 : 1) * 3_600_000;
+    if (org && !orgIds.has(org)) orgIds.set(org, `o_preview_${index}`);
+    const start = todayKst + activity.days * day + (activity.hour - 9) * 3_600_000;
     const { neighborhood, title, applicantCount, maxParticipants } = activity;
     const remainingSeats = maxParticipants === null ? null : maxParticipants - applicantCount;
     const card: PodCard = {
       id: `feed0000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
       title, neighborhood, applicantCount, remainingSeats,
       organizerType: org ? "ORGANIZATION" : "INDIVIDUAL",
-      minParticipants: org ? 3 : 2,
+      minParticipants: activity.minParticipants,
       startsAt: new Date(start).toISOString(),
       recruitDeadline: new Date(start - 5 * day).toISOString(),
       status: "RECRUITING",
@@ -110,7 +121,7 @@ export function previewDetails(): PodDetail[] {
     return {
       ...card,
       organizer: {
-        id: org ? `o_preview_${index}` : "u_preview",
+        id: org ? orgIds.get(org)! : "u_preview",
         nickname: org ?? "동네산타",
         profileImageUrl: null,
       },
@@ -137,6 +148,10 @@ export function asCard(pod: PodDetail): PodCard {
     minParticipants, remainingSeats, recruitDeadline, hasApplied };
 }
 
+export function byStart(a: PodDetail, b: PodDetail) {
+  return Date.parse(a.startsAt) - Date.parse(b.startsAt) || a.id.localeCompare(b.id);
+}
+
 export function previewPods({ id, region, organizerType, status, after }: Query, pods = previewDetails()): PodCard[] {
   if (id) return pods.filter((pod) => pod.id === id);
   const cutoff = after && Date.parse(after[0]);
@@ -145,5 +160,5 @@ export function previewPods({ id, region, organizerType, status, after }: Query,
     if (organizerType && pod.organizerType !== organizerType) return false;
     const start = Date.parse(pod.startsAt);
     return !after || cutoff === null || start > cutoff || (start === cutoff && pod.id > after[1]);
-  }).map(asCard);
+  }).sort(byStart).map(asCard);
 }

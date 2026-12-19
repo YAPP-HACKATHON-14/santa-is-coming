@@ -35,11 +35,11 @@ Supabase나 OpenAI 키 없이 실제 화면을 예시 데이터로 디자인할 
 USE_MOCK_DATA=true
 ```
 
-[화면 미리보기](http://localhost:3000/dev)에서 45개 예시 중 원하는 상태를 누르세요. 포트가 다르면 터미널에 표시된 로컬 주소 뒤에 `/dev`를 붙이세요. 상단 **화면 선택**으로 언제든 돌아올 수 있습니다.
+[화면 미리보기](http://localhost:3000/dev)에서 원하는 상태를 누르세요. 포트가 다르면 터미널에 표시된 로컬 주소 뒤에 `/dev`를 붙이세요. 상단 **화면 선택**으로 언제든 돌아올 수 있습니다.
 
 | 확인할 화면 | 시작 예시 |
 | --- | --- |
-| 시작과 탐색 | 첫 방문, 동네 설정, 비로그인 둘러보기, 전체 봉사팟 8건, 검색 결과 없음, 정원 마감 |
+| 시작과 탐색 | 첫 방문, 동네 설정, 성수동 봉사팟, 비로그인 둘러보기, 전체 봉사팟 40건, 검색 결과 없음, 정원 마감 |
 | 신청과 지갑 | 잔액 부족 → 15,000P 충전 → 신청 계속하기 → 신청 후 내역 확인 |
 | 팟 만들기 | 인증 전 개인팟, 등록 잔액 부족, 개인팟·기관팟 작성, AI 초안 완성 → 등록 → 내가 만든 팟 확인 |
 | 내 팟 확인하기 | 내 동네 홈 → 내 팟 확인하기 → 내 신청 내역과 내가 만든 팟 각 3건, 두 탭의 빈 상태는 별도 예시 |
@@ -54,6 +54,8 @@ USE_MOCK_DATA=true
 
 ## S1 프론트 인계
 
+- **성수동으로 설정하기**를 누르면 위치 권한을 요청하지 않고 성수동을 선택합니다. 추천 동네는 성수동·송정동·화양동·자양동이며 다른 동네도 직접 입력할 수 있습니다.
+
 - [홈](http://localhost:3000)은 첫 방문에 [크리스마스 소개](./src/app/WelcomeView.tsx)를 표시합니다. ‘산타 봉사팟 보러 가기’는 공개 목록, 상단 ‘선물 체험하기’는 예시 기관팟으로 연결됩니다. 맨 아래의 카카오 버튼은 별도 인증 없이 [온보딩](http://localhost:3000/onboarding)으로 이동합니다.
 - 기존 사용자는 동네 홈으로 바로 진입합니다. 상단 WEMO 글자를 누르면 세션을 유지한 채 [서비스 소개](http://localhost:3000/about)를 다시 볼 수 있습니다.
 - [useOnboarding](./src/hooks/useOnboarding.ts)이 `step`과 `form`, `busy`, `error`를 관리합니다. View에서는 `onChange`, `onBack`, `onNext`, `onSubmit(false)`(완료), `onSubmit(true)`(동네만 저장)를 유지하세요.
@@ -67,7 +69,7 @@ USE_MOCK_DATA=true
 - [내 팟 상단과 탭](./src/components/PodHistoryView.tsx)과 [내역 카드](./src/components/PodHistoryCard.tsx)는 두 화면이 공유합니다. 카드에서 상세를 열고 상단 화살표를 눌러 원래 탭으로 복귀하는지, 신청 취소 후 홈 잔액이 바뀌는지 확인하세요.
 - [PodListView.tsx](./src/app/pods/PodListView.tsx)는 `regionInput`, `onRegionChange`, `onSearch`, `onAllRegions`, `onFilter`, `onMore`, `onRetry`와 `detailHref`를 유지하세요. 성수동에서 기관팟과 개인팟을 전환하고, 없는 동네를 검색해 빈 상태를 확인하세요. 전체 동네는 6개씩 읽습니다. 로딩과 재시도 시 이전 페이지를 유지합니다.
 - S3는 카드에서 `/pods/[podId]`로 이동합니다. [PodDetailView.tsx](./src/app/pods/%5BpodId%5D/PodDetailView.tsx)는 `pod`, `loading`, `notFound`, `error`, `onRetry`, `backHref`, `backLabel`을 사용합니다. 신청 버튼은 `applicationLink`가 있을 때만 표시하고, 신청을 마치면 접수 결과와 `balance`를 보여 주세요. 목록으로 돌아오면 검색 조건이 유지됩니다. [잘못된 주소](http://localhost:3000/pods/not-found)와 조회 실패 안내를 구분하세요.
-- 두 화면 모두 [조회 API](./docs/API.md#b-팟-탐색)에 연결했습니다. 시연용 8건은 연남동·망원동·잠실동·성수동에 개인팟과 기관팟 각 1건입니다. 마감 시간이 지나면 목록에서 빠집니다. 정원과 포인트는 시연용입니다. 신청·예치가 DB에 저장되므로 개인 계정의 기록과 구분해 테스트하세요.
+- 두 화면 모두 [조회 API](./docs/API.md#b-팟-탐색)에 연결했습니다. 기존 시연용 8건에 [성수 인근 예시 32건](./src/lib/preview/nearby-pods.json)을 추가했습니다. 추천 동네마다 개인팟 4건과 기관팟 4건이 추가됐고, 운영에서는 마감이 지나면 목록에서 빠집니다. 실제 모임은 열리지 않습니다. 운영 신청·예치는 DB에 저장되므로 개인 계정의 기록과 구분해 테스트하세요.
 
 ## S4~S6 프론트 인계
 

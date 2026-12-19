@@ -502,7 +502,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 
 로컬 개발 서버에서 `USE_MOCK_DATA=true`를 설정하면 [화면 선택 메뉴](../src/app/dev/PreviewMenu.tsx)에서 예시 상태를 설정할 수 있다. 이때 화면의 [appFetch](../src/lib/api/app-fetch.ts)는 [브라우저 안에서 요청을 처리](../src/lib/preview/requests.ts)한다. 목업 신청·취소, 충전, 등록, 출석, 후기, 정산, 기부, 기관 모의 승인과 수동 승인, 위시리스트, 이력, 공개 프로필과 AI 초안은 현재 탭에만 반영한다. ‘다시 체험하기’는 직접 등록한 모집 중인 팟을 유지하고 새 사용자로 시작한다. 이 모드에서는 증빙도 브라우저가 예시 주문으로 그린다. 지원하지 않는 요청도 실제 서버로 보내지 않는다.
 
-서버 API를 직접 호출하면 `GET /api/pods`와 `GET /api/pods/{podId}`는 [고정 예시 8건](../src/lib/preview-pods.ts)을 사용한다. 탭에서 만든 팟은 포함되지 않는다. 세션이 필요한 요청과 공개 프로필 직접 조회는 503으로 거부하며 DB 상태 확인은 실제 연결을 검사한다. Vercel과 운영 빌드에서는 목업이 비활성화되고 `/dev`는 404를 반환한다.
+서버 API를 직접 호출하면 `GET /api/pods`와 `GET /api/pods/{podId}`는 [기존 8건](../src/lib/preview-pods.ts)과 [성수 인근 32건](../src/lib/preview/nearby-pods.json)을 사용한다. 탭에서 만든 팟은 포함되지 않는다. 세션이 필요한 요청과 공개 프로필 직접 조회는 503으로 거부하며 DB 상태 확인은 실제 연결을 검사한다. Vercel과 운영 빌드에서는 목업이 비활성화되고 `/dev`는 404를 반환한다.
 
 목업 모드 검증은 개발 서버를 실행한 뒤 `PODS_TEST_ORIGIN=http://localhost:3000 PODS_TEST_MOCK=1 node --test tests/pods.test.mjs`로 진행한다.
 

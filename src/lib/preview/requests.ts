@@ -3,7 +3,7 @@ import type { Application, Wallet } from "../api/participation";
 import type { AttendanceCorrection, AttendanceSubmit } from "../api/pod-activity";
 import type { CreatePod, ManagedPod } from "../api/pod-creation";
 import type { PodDetail } from "../api/pods";
-import { asCard } from "../preview-pods";
+import { asCard, byStart } from "../preview-pods";
 import { previewLedger, previewProfile, record } from "./account";
 import { previewOrganization } from "./organization";
 import { previewSettlement } from "./settlement";
@@ -169,7 +169,7 @@ function respond(session: Session, url: URL, method: string, input: string): Res
         && (!query.get("region") || query.get("region") === p.neighborhood)
         && (!query.get("organizerType") || query.get("organizerType") === p.organizerType));
       const end = offset + limit;
-      return page(available.slice(offset, end).map(asCard), end < available.length ? String(end) : null);
+      return page(available.sort(byStart).slice(offset, end).map(asCard), end < available.length ? String(end) : null);
     }
   }
   if (method === "GET" && session.donation && pathname === "/api/donations/" + session.donation.id) {

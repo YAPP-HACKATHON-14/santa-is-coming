@@ -63,18 +63,25 @@ test("local preview offers a screen picker, isolates the wallet and ignores save
   const wallet = await fetch(new URL("/api/me/wallet", origin), { redirect: "error" });
   assert.equal(wallet.status, 503);
   assert.deepEqual(wallet.headers.getSetCookie(), []);
-  const first = await list({ limit: 6 });
-  assert.equal(first.data.length, 6);
-  const second = await list({ limit: 6, cursor: first.nextCursor });
-  assert.equal(second.data.length, 2);
-  assert.equal(second.nextCursor, null);
-  const cards = [...first.data, ...second.data];
-  assert.equal(new Set(cards.map((card) => card.id)).size, 8);
-  for (const region of ["연남동", "망원동", "잠실동", "성수동"]) {
+  const cards = [];
+  let cursor;
+  do {
+    const result = await list({ limit: 6, ...(cursor ? { cursor } : {}) });
+    cards.push(...result.data);
+    assert.ok(cards.length <= 40);
+    cursor = result.nextCursor;
+  } while (cursor);
+  assert.equal(cards.length, 40);
+  assert.equal(new Set(cards.map((card) => card.id)).size, 40);
+  for (const [region, count] of Object.entries({
+    연남동: 1, 망원동: 1, 잠실동: 1, 성수동: 5, 송정동: 4, 화양동: 4, 자양동: 4,
+  })) {
     const { data } = await list({ region });
-    assert.deepEqual(data.map((pod) => pod.organizerType).sort(), ["INDIVIDUAL", "ORGANIZATION"]);
+    for (const type of ["INDIVIDUAL", "ORGANIZATION"]) {
+      assert.equal(data.filter(pod => pod.organizerType === type).length, count, region + " " + type);
+    }
   }
-  const res = await fetch(new URL("/api/pods", origin), {
+  const res = await fetch(new URL("/api/pods?limit=50", origin), {
     headers: { Cookie: "wimo-session=preview-test" }, redirect: "error",
   });
   assert.equal(res.status, 200);

@@ -3,6 +3,8 @@ import { Button } from "@/components/Button";
 import type { OnboardingForm } from "@/lib/api/onboarding";
 import WemoHeader from "@/components/WemoHeader";
 
+const suggestedRegions = ["성수동", "송정동", "화양동", "자양동"];
+
 type OnboardingViewProps = {
   step: "region" | "profile";
   form: OnboardingForm;
@@ -169,14 +171,18 @@ export default function OnboardingView({
                       <input {...inputProps("region")} className={`${inputStyle} pl-12`} placeholder="동네 이름을 입력해 주세요" required maxLength={40} />
                     </span>
                   </label>
-                  <p className="mt-3 text-right text-sm font-semibold text-wemo-orange-700">
-                    현재 위치로 설정하기
-                  </p>
+                  <button
+                    type="button"
+                    className="ml-auto block min-h-11 cursor-pointer rounded text-sm font-semibold text-wemo-orange-700 focus-visible:outline-2 focus-visible:outline-wemo-orange-600"
+                    onClick={() => onChange("region", "성수동")}
+                  >
+                    성수동으로 설정하기
+                  </button>
                 </div>
                 <div>
                   <p className="mb-2 text-sm font-bold">이 동네는 어때요?</p>
                   <div className="overflow-hidden rounded-2xl border border-wemo-border divide-y divide-wemo-border">
-                    {["성수동", "연남동", "망원동", "잠실동"].map((region) => (
+                    {suggestedRegions.map((region) => (
                       <button
                         key={region}
                         type="button"
