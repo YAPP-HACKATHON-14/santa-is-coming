@@ -56,6 +56,7 @@ export function VolunteerJourney() {
       <div className="mt-7 space-y-1 rounded-2xl bg-wemo-orange-50 px-5 py-4 text-sm leading-relaxed text-pretty text-wemo-muted lg:text-center">
         <p>결제 전에 물품값과 <strong className="text-wemo-orange-800">배달비 (수수료)</strong>를 따로 보여 드려요.</p>
         <p>체험용 포인트를 사용하며 구매와 배송, 전달 인증은 모두 모의로 진행해요.</p>
+        <p>재체험을 원하실 경우 <strong className="whitespace-nowrap text-wemo-orange-800">설정 - 다시 체험하기</strong>를 선택해주세요.</p>
       </div>
     </section>
   );
