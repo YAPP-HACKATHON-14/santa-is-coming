@@ -54,14 +54,15 @@ USE_MOCK_DATA=true
 
 ## S1 프론트 인계
 
-- [홈](http://localhost:3000)의 `src/app/HomeView.tsx`에서 시작해 [온보딩](http://localhost:3000/onboarding)의 [OnboardingView.tsx](./src/app/onboarding/OnboardingView.tsx)로 이동합니다. 카카오 버튼은 체험용 링크입니다.
+- [홈](http://localhost:3000)은 첫 방문에 [크리스마스 소개](./src/app/WelcomeView.tsx)를 표시합니다. ‘산타 봉사팟 보러 가기’는 공개 목록, 상단 ‘선물 체험하기’는 예시 기관팟으로 연결됩니다. 맨 아래의 카카오 버튼은 별도 인증 없이 [온보딩](http://localhost:3000/onboarding)으로 이동합니다.
+- 기존 사용자는 동네 홈으로 바로 진입합니다. 상단 WEMO 글자를 누르면 세션을 유지한 채 [서비스 소개](http://localhost:3000/about)를 다시 볼 수 있습니다.
 - [useOnboarding](./src/hooks/useOnboarding.ts)이 `step`과 `form`, `busy`, `error`를 관리합니다. View에서는 `onChange`, `onBack`, `onNext`, `onSubmit(false)`(완료), `onSubmit(true)`(동네만 저장)를 유지하세요.
 - 동네를 비워 두고 다음을 눌러 오류를 확인합니다. 프로필 단계에서 재능을 21자로 입력하면 입력을 유지하며 오류가 표시됩니다. 두 번 눌러도 저장 중에는 재제출되지 않습니다. 완료하거나 건너뛴 뒤 홈을 새로고침하면 동네와 닉네임이 복원됩니다. 상세에서 시작한 경우 `/onboarding?podId=…`로 이동한 뒤 저장하면 해당 팟 상세로 돌아갑니다.
 - 첫 방문을 다시 시험하려면 별도 브라우저 프로필을 사용하세요. 익명 계정은 사이트 데이터 삭제 후 복구할 수 없습니다. 사진 업로드는 후속 작업입니다.
 
 ## S2·S3 프론트 인계
 
-- S2는 홈에서 ‘봉사팟 먼저 둘러보기’를 누르거나 [전체 동네](http://localhost:3000/pods?region=)로 들어갑니다. 온보딩을 마치면 홈에서 내 동네부터 보여 줍니다. 검색으로 프로필이 바뀌지는 않습니다.
+- S2는 홈에서 ‘산타 봉사팟 보러 가기’를 누르거나 [전체 동네](http://localhost:3000/pods?region=)로 들어갑니다. 온보딩을 마치면 홈에서 내 동네부터 보여 줍니다. 검색으로 프로필이 바뀌지는 않습니다.
 - 로그인한 홈 상단에서 잔액을 누르면 지갑, 톱니바퀴를 누르면 설정으로 이동합니다. **내 팟 확인하기**는 [내 신청 내역](http://localhost:3000/applications) 탭을 열고, [내가 만든 팟](http://localhost:3000/my-pods) 탭으로 전환할 수 있습니다. 비로그인 상태라면 동네를 설정한 뒤 선택했던 탭으로 돌아옵니다.
 - [내 팟 상단과 탭](./src/components/PodHistoryView.tsx)과 [내역 카드](./src/components/PodHistoryCard.tsx)는 두 화면이 공유합니다. 카드에서 상세를 열고 상단 화살표를 눌러 원래 탭으로 복귀하는지, 신청 취소 후 홈 잔액이 바뀌는지 확인하세요.
 - [PodListView.tsx](./src/app/pods/PodListView.tsx)는 `regionInput`, `onRegionChange`, `onSearch`, `onAllRegions`, `onFilter`, `onMore`, `onRetry`와 `detailHref`를 유지하세요. 성수동에서 기관팟과 개인팟을 전환하고, 없는 동네를 검색해 빈 상태를 확인하세요. 전체 동네는 6개씩 읽습니다. 로딩과 재시도 시 이전 페이지를 유지합니다.
