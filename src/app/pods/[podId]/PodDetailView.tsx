@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WalletLink } from "@/components/WalletLink";
 import { CompletionLink } from "@/components/CompletionLink";
 import { ButtonLink } from "@/components/Button";
 import { canPreviewCompletion } from "@/lib/api/pod-links";
@@ -18,6 +19,8 @@ type PodDetailViewProps = {
   pod: PodDetail | null;
   applicationLink?: { href: string; label: string } | null;
   balance?: number | null;
+  showApplied: boolean;
+  onDismissApplied: () => void;
   loading: boolean;
   error: string | null;
   notFound: boolean;
@@ -93,17 +96,43 @@ function PodContent({ pod }: { pod: PodDetail }) {
   );
 }
 
+function ApplicationToast({ minimum, onDismiss }: { minimum: number; onDismiss: () => void }) {
+  return (
+    <div className="fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-lg px-4">
+      <div className="flex w-full items-center gap-3 rounded-2xl bg-wemo-ink py-3 pr-2 pl-4 text-wemo-card shadow-lg">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 fill-wemo-orange-300">
+          <circle cx="12" cy="12" r="11" />
+          <path d="m7 12 3.5 3.5L17 9" fill="none" className="stroke-wemo-ink" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <div role="status" aria-atomic="true" className="flex-1">
+          <p className="font-bold">{applicationStatus.RECRUITING}</p>
+          <p className="mt-0.5 text-sm text-wemo-orange-100">마감 때 최소 {minimum}명이 모이면 성사돼요.</p>
+        </div>
+        <button type="button" aria-label="신청 안내 닫기" onClick={onDismiss} className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-white/10">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+            <path d="m4 4 10 10M4 14 14 4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function PodDetailView({
-  pod, loading, error, notFound, backHref, backLabel, onRetry, applicationLink, balance,
+  pod, loading, error, notFound, backHref, backLabel, onRetry, applicationLink, balance, showApplied, onDismissApplied,
 }: PodDetailViewProps) {
+  const waiting = pod?.hasApplied && pod.status === "RECRUITING";
   return (
     <main className="mx-auto min-h-dvh max-w-lg px-5 pt-3 pb-12 wrap-anywhere break-keep text-wemo-ink sm:pt-8">
-      <Link href={backHref} className="mb-3 inline-flex min-h-11 items-center gap-1 font-semibold">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
-          <path d="m13 4-6 6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        {backLabel}
-      </Link>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-2">
+        <Link href={backHref} className="inline-flex min-h-11 items-center gap-1 font-semibold">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <path d="m13 4-6 6 6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          {backLabel}
+        </Link>
+        {waiting && <WalletLink balance={balance ?? undefined} />}
+      </div>
       {loading ? (
         <p role="status" className="py-16 text-center text-wemo-muted">봉사팟을 불러오고 있어요.</p>
       ) : notFound ? (
@@ -115,12 +144,12 @@ export default function PodDetailView({
         </div>
       ) : (
         <>
-          {pod.hasApplied && (
+          {waiting && showApplied && <ApplicationToast minimum={pod.minParticipants} onDismiss={onDismissApplied} />}
+          {pod.hasApplied && !waiting && (
             <section role="status" className="mb-4 rounded-2xl bg-wemo-card p-4">
               <h2 className="font-bold text-wemo-primary">
                 {applicationStatus[pod.status]}
               </h2>
-              {pod.status === "RECRUITING" && <p className="mt-1 text-sm">마감 때 최소 {pod.minParticipants}명이 모이면 성사돼요.</p>}
               {balance != null && <p className="mt-2 text-sm">사용 가능 잔액 {points(balance)}</p>}
               <nav className="flex gap-5 text-sm">
                 {backHref !== "/applications" && <Link href="/applications" className={secondary}>내 신청 내역</Link>}
@@ -146,6 +175,9 @@ export default function PodDetailView({
             </div>
           )}
           <PodContent pod={pod} />
+          {waiting && backHref !== "/applications" && (
+            <Link className={secondary + " mt-4 w-full"} href="/applications">내 신청 내역</Link>
+          )}
           <p className="mt-6 text-center text-sm text-wemo-muted">위모 체험용 봉사팟이에요. 실제 결제는 없어요.</p>
           {!pod.hasApplied && !pod.canManageAttendance && pod.status === "RECRUITING" && (
             <div className="mt-3"><CompletionLink podId={pod.id} /></div>

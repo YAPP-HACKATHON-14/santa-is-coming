@@ -26,6 +26,13 @@ export default function PodDetailClient({ id }: { id: string }) {
   const [notFound, setNotFound] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [balance, setBalance] = useState<number | null>(null);
+  const [showApplied, setShowApplied] = useState(false);
+
+  useEffect(() => {
+    if (!showApplied) return;
+    const timer = window.setTimeout(() => setShowApplied(false), 4000);
+    return () => window.clearTimeout(timer);
+  }, [showApplied]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -39,6 +46,13 @@ export default function PodDetailClient({ id }: { id: string }) {
         return;
       }
       const detail = result.data;
+      // Consume the return marker once. The pod response determines the actual status.
+      const url = new URL(window.location.href);
+      if (url.searchParams.get("applied") === "1") {
+        url.searchParams.delete("applied");
+        window.history.replaceState(null, "", url);
+        setShowApplied(detail.hasApplied && detail.status === "RECRUITING");
+      }
       if (!detail.hasApplied && !detail.canManageAttendance) return setPod(detail);
 
       // Wallet reads advance due recruitment and attendance. Use the DB's resulting state.
@@ -71,6 +85,8 @@ export default function PodDetailClient({ id }: { id: string }) {
       pod={pod}
       applicationLink={applicationLink(pod)}
       balance={balance}
+      showApplied={showApplied}
+      onDismissApplied={() => setShowApplied(false)}
       error={error}
       notFound={notFound}
       loading={!pod && !notFound && !error}

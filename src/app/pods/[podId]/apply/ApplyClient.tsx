@@ -22,7 +22,7 @@ export default function ApplyClient({ podId }: { podId: string }) {
     const response = await submit({ type: "apply", podId });
     if (response && ("data" in response || response.error.code === "ALREADY_APPLIED")) {
       setDone(true);
-      window.location.replace("/pods/" + podId);
+      window.location.replace("/pods/" + encodeURIComponent(podId) + ("data" in response ? "?applied=1" : ""));
     }
   }
 
