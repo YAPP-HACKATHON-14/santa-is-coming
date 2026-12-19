@@ -96,7 +96,7 @@ export default function WalletView({
             )}
           </fieldset>
           {createIntent
-            ? <p className="text-sm text-wemo-muted">체험용 포인트예요. 충전한 뒤 작성 화면에서 직접 등록할 때만 보증금이 예치돼요.</p>
+            ? <p className="text-sm text-wemo-muted">체험용 포인트예요. 충전하면 작성 화면으로 바로 돌아가요. 직접 등록할 때만 보증금이 예치돼요.</p>
             : <DepositGuide />}
           {error && <p role="alert" className="text-wemo-primary">{error}</p>}
           {verifyHref ? <ButtonLink href={verifyHref} className="w-full">모의 본인인증 하기</ButtonLink> : (

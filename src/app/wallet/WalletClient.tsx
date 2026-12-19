@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParticipationData, useParticipationWrite } from "@/hooks/useParticipation";
 import { getMe } from "@/lib/api/onboarding";
 import { getWallet, withPod } from "@/lib/api/participation";
@@ -26,6 +26,11 @@ export default function WalletClient({ podId, createIntent, depositId }: {
   const [amount, setAmount] = useState<string | null>(null);
   const [credited, setCredited] = useState<number | null>(null);
   const [refunded, setRefunded] = useState<number | null>(null);
+  const returningToEditor = createIntent && credited !== null;
+
+  useEffect(() => {
+    if (returningToEditor) window.location.replace("/pods/new");
+  }, [returningToEditor]);
 
   if (!result || "error" in result) {
     return (
@@ -56,17 +61,19 @@ export default function WalletClient({ podId, createIntent, depositId }: {
     write.clearError();
   }
   async function onSubmit() {
-    if (!valid || blocked || (charging && verify)) return;
+    if (returningToEditor || !valid || blocked || (charging && verify)) return;
     const response = await write.submit(charging
       ? { type: "charge", amountWon: number }
       : { type: "refund", points: number });
     if (!response || "error" in response) return;
-    setAmount("");
     if ("creditedPoints" in response.data) {
       setCredited(response.data.creditedPoints);
+      // The editor restores the draft and loads the latest balance, even for a partial charge.
+      if (createIntent) return;
     } else if ("points" in response.data) {
       setRefunded(response.data.points);
     }
+    setAmount("");
     // A replayed response contains the balance at the original request time.
     onRetry();
   }
@@ -82,8 +89,8 @@ export default function WalletClient({ podId, createIntent, depositId }: {
         blockedReason={blocked ? pod.eligibilityReason ?? "이 팟은 지금 신청할 수 없어요." : null}
         verifyHref={!verify || !charging ? null : createIntent ? "/verify?intent=create" : withPod("/verify", podId)}
         mode={mode} amount={value} valid={valid} limit={limit}
-        busy={write.busy} retrying={write.retrying} error={write.error?.message}
-        credited={credited} refundRequested={refunded}
+        busy={write.busy || returningToEditor} retrying={write.retrying} error={write.error?.message}
+        credited={returningToEditor ? null : credited} refundRequested={refunded}
         onAmountChange={(next) => reset(mode, next)}
         onModeChange={(next) => reset(next, null)}
         onSubmit={onSubmit}
