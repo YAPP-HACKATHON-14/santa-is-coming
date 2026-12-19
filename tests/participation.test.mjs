@@ -1,9 +1,9 @@
-/* global fetch */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { env } from "node:process";
 import { test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
+import { browser } from "./session.mjs";
 
 const origin = env.PARTICIPATION_TEST_ORIGIN?.trim().replace(/\/$/, "");
 const podId = env.PARTICIPATION_TEST_POD_ID?.trim();
@@ -11,41 +11,8 @@ const write = origin && env.PARTICIPATION_TEST_WRITE === "1" && podId;
 const identity = { name: "모의이웃", birthDate: "1999-01-01" };
 const charge = { amountWon: 20000 };
 
-function browser() {
-  const jar = new Map();
-  async function request(path, status, input, key) {
-    const headers = { origin, cookie: Array.from(jar, ([k, v]) => k + "=" + v).join("; ") };
-    if (key) headers["Idempotency-Key"] = key;
-    if (input !== undefined) headers["Content-Type"] = "application/json";
-    const res = await fetch(origin + "/api/" + path, {
-      method: key ? "POST" : "GET", headers, redirect: "error",
-      // Applications are POSTs without a body, including on retries.
-      body: input === undefined ? undefined : JSON.stringify(input),
-    });
-    for (const raw of res.headers.getSetCookie()) {
-      const pair = raw.split(";")[0];
-      const name = pair.slice(0, pair.indexOf("="));
-      if (name !== "wimo-session" && !name.startsWith("wimo-session.")) continue;
-      assert.ok(/HttpOnly/i.test(raw), "Expected an HttpOnly session");
-      const value = pair.slice(pair.indexOf("=") + 1);
-      if (value) jar.set(name, value);
-      else jar.delete(name);
-    }
-    assert.match(res.headers.get("cache-control") ?? "", /no-store/i);
-    const body = await res.json();
-    assert.ok([status].flat().includes(res.status), path + " returned " + res.status + " " + (body.error?.code ?? ""));
-    if (res.ok) assert.ok(body.data != null);
-    else assert.ok(body.error?.code);
-    return { status: res.status, data: body.data, error: body.error };
-  }
-  return {
-    get: (path, status = 200) => request(path, status),
-    post: (path, input, status, key = randomUUID()) => request(path, status, input, key),
-  };
-}
-
 test("reject requests without a session and invalid profile fields", { skip: !origin }, async () => {
-  const guest = browser();
+  const guest = browser(origin);
   for (const path of ["me/wallet", "me/applications"]) {
     assert.equal((await guest.get(path, 401)).error.code, "UNAUTHENTICATED");
   }
@@ -59,7 +26,7 @@ test("reject requests without a session and invalid profile fields", { skip: !or
 });
 
 async function prepareParticipant() {
-  const client = browser();
+  const client = browser(origin);
   const nickname = "S46QA" + randomUUID().slice(0, 8);
   const { data: me } = await client.post("onboarding", { region: "테스트동", nickname }, 200);
   assert.equal(me.nickname, nickname);
@@ -92,7 +59,7 @@ test("only one participant holds the last seat and retries never debit twice", {
   assert.match(podId, /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i);
   const path = "pods/" + podId;
   const apply = path + "/applications";
-  const { data: pod } = await browser().get(path);
+  const { data: pod } = await browser(origin).get(path);
   assert.equal(pod.maxParticipants, 1);
   assert.equal(pod.remainingSeats, 1);
   assert.equal(pod.depositPoints, 20000);
