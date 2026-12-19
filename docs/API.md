@@ -2,7 +2,7 @@
 
 [제품 요구사항](../PRD.md) · [화면과 상태 전이](../SPEC.md) · [미확정 사항](#미확정-사항) · [가상 응답 실행](#가상-응답-실행)
 
-> **서비스 API 34개 중 19개 구현** · [S1 프로필 2개](#a-온보딩과-프로필), [S2·S3 팟 탐색 2개](#b-팟-탐색), [S3~S6 지원과 포인트 6개](#d-지원과-포인트), [S7·S8 방과 출석 5개](#e-팟-방과-출석), [S9 후기 1개](#f-후기와-정산), [S12 AI 초안·등록](#c-팟-생성)과 [담당 팟 조회](#b-팟-탐색)를 지원한다. 상태 확인 2개는 별도다. 신청 취소를 포함한 나머지 서비스 API 15개는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
+> **서비스 API 34개 중 25개 구현** · [S1 프로필 2개](#a-온보딩과-프로필), [S2·S3 팟 탐색 2개](#b-팟-탐색), [S3~S6 지원과 포인트 6개](#d-지원과-포인트), [S7·S8 방과 출석 5개](#e-팟-방과-출석), [S9·S10 후기와 정산 5개](#f-후기와-정산), [S11 기부 내역·증빙 2개](#g-이력과-증빙), [S12 AI 초안·등록](#c-팟-생성)과 [담당 팟 조회](#b-팟-탐색)를 지원한다. 상태 확인 2개는 별도다. 신청 취소를 포함한 나머지 서비스 API 9개는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
 
 ## 화면별 찾기
 
@@ -301,7 +301,7 @@ type CancelledApplication = {
 type Room = { podId: Id; startsAt: Instant; place: string; members: Person[] }
 type Presence = "ATTENDED" | "ABSENT"
 type AttendanceResult = { status: Presence | "PENDING"; auto: boolean; confirmedAt: Instant | null }
-type MyAttendance = AttendanceResult & { review: Review | null }
+type MyAttendance = AttendanceResult & { depositId: Id; review: Review | null }
 type AttendanceSheet = {
   version: number; dueAt: Instant; submittedAt: Instant | null
   entries: (AttendanceResult & { applicationId: Id; nickname: string })[]
@@ -311,7 +311,7 @@ type AttendanceCorrection = { version: number; status: Presence }
 ```
 
 - 방을 조회할 때마다 `CONFIRMED` 상태와 해당 팟의 유효 신청자 또는 담당자 자격을 확인한다. `startsAt`과 `place`는 팟 상세와 같은 값이다. `members`에는 유효 신청자의 공개 프로필만 담고 신청 ID와 출석 결과는 제외한다.
-- 참여자는 본인 결과와 작성한 후기만 본다. 미작성 후기는 `review=null`이다. 미확인 시 `PENDING`, `auto=false`, `confirmedAt=null`이다. 담당자 명단에는 유효 신청자의 신청 ID·닉네임과 출석 정보만 담는다. 개인 모집자 본인 처리 방식은 P7에서 결정한다.
+- 참여자는 본인 결과와 정산에 사용할 `depositId`, 작성한 후기를 본다. 미작성 후기는 `review=null`이다. 미확인 시 `PENDING`, `auto=false`, `confirmedAt=null`이다. 담당자 명단에는 유효 신청자의 신청 ID·닉네임과 출석 정보만 담는다. 개인 모집자 본인 처리 방식은 P7에서 결정한다.
 - 첫 제출은 `version=1`로 시작하고, 유효 명단의 각 신청을 한 번씩 포함한다. 누락·중복·다른 팟의 신청이 섞이면 전체를 거절한다. 정정은 제출 후 한 건씩 처리한다. 제출·자동 처리·정정 때마다 버전을 올린다. 버전 충돌 시 명단을 다시 읽는다.
 - **정정 제한 · TBD P6** · 아직 후기가 없고 보증금이 `RETURNABLE`인 참석자만 불참으로 정정할 수 있다. 이때 `FORFEITED` 전환과 이력 저장을 함께 처리한다. 몰수 복구, 후기 등록 이후 정정, 이미 정산된 건의 변경은 409 `SETTLEMENT_CONFLICT`로 중단한다.
 
@@ -323,7 +323,7 @@ type AttendanceCorrection = { version: number; status: Presence }
 
 ## F 후기와 정산
 
-**S9 후기 등록 구현 · S10 정산 초안** · 아래 표의 후기 등록만 구현했다. 정산은 내 신청 또는 모집 내역의 `deposit.id`로 정산 화면을 복구한다. `GET /api/deposits/{depositId}`로 최신 상태와 가능한 동작을 확인한다. **TBD P4·P5·P6·P7·T3**을 확인한다.
+**S9 · S10 구현** · 내 출석의 `depositId` 또는 신청·모집 내역의 `deposit.id`로 [정산 API](../src/lib/api/settlement.ts)를 호출한다. `GET /api/deposits/{depositId}`로 최신 상태와 가능한 동작을 확인한다. **TBD P4·P5·P6·P7·T3**을 확인한다.
 
 | 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
 | --- | --- | --- | --- | --- |
@@ -337,6 +337,7 @@ type AttendanceCorrection = { version: number; status: Presence }
 type Review = { id: Id; podId: Id; author: Person; targetProfileId: Id; body: string; createdAt: Instant }
 type Item = { id: Id; name: string; pricePoints: Points; imageUrl: string | null }
 type Settlement = {
+  podTitle: string; organizationName: string | null
   deposit: Deposit; pointBalance: Points; canReview: boolean; canReturn: boolean
   canDonate: boolean; wishlist: Item[]; donationId: Id | null
 }
@@ -351,21 +352,21 @@ type DonationResult = Settled & { donationId: Id; status: "PAID" }
 ```
 
 - **후기** · 앞뒤 공백을 뺀 1~500자를 받는다. 서버가 참석 여부와 후기 대상을 확인하고 신청별 한 건만 저장한다. 작성자는 `GET /api/pods/{podId}/attendance/me`로 다시 볼 수 있다. 후기 등록은 정산을 실행하지 않는다. S16의 `receivedReviews`는 후속 범위다.
-- **반환** · `HELD`에서 참석을 확인하면 `RETURNABLE`, 명시적 불참이면 `FORFEITED`다. 반환은 `RETURNABLE → RETURNED`로 전환하고 사용 가능 포인트를 복구한다. 개인팟은 기부를 숨긴다. 자동 반환이면 수동 반환을 다시 요청하지 않는다.
-- **견적** · 참석한 기관팟 참여자의 반환 가능 예치금에만 적용한다. 연결된 기관 위시리스트가 없으면 `canDonate=false`, `wishlist=[]`다. 서로 다른 물품 한 개 이상과 양의 정수 수량을 받는다. 서버가 단가·수량·수수료를 검증한다. 견적은 잔액을 변경하지 않는다.
-- **확인** · `totalPoints = itemTotal + deliveryFee`이고 `differencePoints = totalPoints - depositPoints`다. 양수는 부족분, 음수는 남는 금액이다. ‘배달비 (수수료)’를 결제 전에 별도로 표시한다. **차액 정산 정책은 P5에서 결정한다.**
+- **반환** · `HELD`에서 참석을 확인하면 `RETURNABLE`, 명시적 불참이면 `FORFEITED`다. 반환은 `RETURNABLE → RETURNED`로 전환하고 사용 가능 포인트를 복구한다. 시연에서는 개인·기관팟 참석자가 직접 선택하며 후기 등록은 선택이다. 본문 없이 요청한다. 모집자는 본인의 예치 상태만 조회할 수 있고 직접 반환하거나 기부할 수 없다. 남의 예치금과 기부·증빙은 404로 처리한다.
+- **견적** · 참석한 기관팟 참여자의 반환 가능 예치금에만 적용한다. 연결된 기관 위시리스트가 없으면 `canDonate=false`, `wishlist=[]`다. 서로 다른 물품 1~50종, 각 1~99개를 받는다. 시연 수수료는 2,000P, 견적 유효 시간은 15분이다. 서버가 단가·수량·수수료를 검증한다. 견적은 잔액을 변경하지 않는다.
+- **확인** · `totalPoints = itemTotal + deliveryFee`이고 `differencePoints = totalPoints - depositPoints`다. 양수는 부족분, 음수는 남는 금액이다. ‘배달비 (수수료)’를 결제 전에 별도로 표시한다. 시연에서는 남는 포인트를 돌려주고, 초과분만 지갑에서 차감한다. 잔액이 부족하면 409 `INSUFFICIENT_POINTS`에 `error.shortfallPoints`를 담는다. 최종 정책은 P5에서 결정한다.
 - **기부 확정** · 본인·예치 건에 묶인 견적의 만료, 물품·가격 변경과 잔액을 재검사한다. 견적이 바뀌면 새로 조회하고 사용자 확인을 다시 받는다. `RETURNABLE → DONATED` 전환과 기부·포인트·이력을 함께 반영한다. 반환과 기부가 경합하면 한쪽만 성공한다. 정산 완료 후 불참 정정은 P6에서 별도로 다룬다.
 
 **견적 요청 → 200 예시** · 시연용 단가와 수수료이며 차액이 없는 경우다.
 
 ```json
-{"items":[{"itemId":"item-01","quantity":2}]}
+{"items":[{"itemId":"14a22026-5000-4000-8000-000000000001","quantity":2}]}
 ```
 
 ```json
 {
   "data": {
-    "quoteId":"quote-01","items":[{"itemId":"item-01","quantity":2,"unitPoints":9000}],
+    "quoteId":"14a22026-6000-4000-8000-000000000001","items":[{"itemId":"14a22026-5000-4000-8000-000000000001","quantity":2,"unitPoints":9000}],
     "itemTotal":18000,"deliveryFee":2000,"totalPoints":20000,"depositPoints":20000,
     "differencePoints":0,"expiresAt":"2026-12-26T18:15:00+09:00"
   }
@@ -374,7 +375,7 @@ type DonationResult = Settled & { donationId: Id; status: "PAID" }
 
 ## G 이력과 증빙
 
-**S11 · S15** 참여자 본인이 거래를 다시 찾고, 연결된 기부 건에서 모의 증빙을 확인한다. 실제 금전 거래나 기부금영수증 발급은 없다.
+**S11 기부 상세·증빙 구현 · S15 통합 이력 초안** · 참여자 본인이 내 신청 → 정산 결과에서 기부 건을 다시 열 수 있다. 실제 금전 거래나 기부금영수증 발급은 없다.
 
 | 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
 | --- | --- | --- | --- | --- |
@@ -402,7 +403,7 @@ type DonationDetail = {
 ```
 
 - 이력은 최신순이다. `amount`는 거래 크기, `balanceDelta`는 사용 가능 잔액의 부호 있는 변화량이다. 20,000P 예치 시 각각 `20000`과 `-20000`이다. 이미 예치한 금액의 몰수나 환불 신청 기록은 `balanceDelta=0`이다. 예치 포인트를 기부할 때도 같은 금액을 다시 차감하지 않는다.
-- S11에서는 기부 확정 응답의 `donationId`, S15에서는 거래의 `donationId`로 상세를 조회한다. 준비된 영수증·수령 확인·기부증서·기부금영수증만 열 수 있다. 모의 PDF 또는 이미지에 `download=true`면 첨부 파일, 생략하면 미리보기로 응답한다. 증빙 ID와 기부 건의 소속, 소유권을 매번 확인한다. 취소 후 증빙 처리는 P6에 따른다.
+- S11에서는 기부 확정 응답의 `donationId`, S15에서는 거래의 `donationId`로 상세를 조회한다. 준비된 영수증·수령 확인·기부증서·기부금영수증만 열 수 있다. 확정 시 4종의 ID를 발급하고 `READY`로 둔다. 저장된 주문으로 서버가 요청마다 모의 SVG 이미지를 그린다. `download=true`면 첨부 파일, `false` 또는 생략하면 미리보기로 응답한다. 응답은 `private, no-store`이며 공개 파일 주소는 없다. 증빙 ID와 기부 건의 소속, 소유권을 매번 확인한다. 취소 후 증빙 처리는 P6에 따른다.
 
 ## H 기관과 위시리스트
 
@@ -436,7 +437,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 
 ## I 시간에 따른 처리
 
-**현재 구현** · `recruitDeadline`이 지나면 신청을 막는다. 해당 팟의 예치자 또는 모집자가 이후 `GET /api/me`, `GET /api/me/wallet`, `GET /api/me/applications`, `GET /api/me/pods` 또는 S7~S9 API를 호출하면 DB가 최소 인원을 판정한다. 마감과 첫 조회 사이에는 판정이 지연될 수 있다. 팟 목록·상세 조회만으로는 처리되지 않는다. 사용자가 직접 결과나 처리 시각을 지정할 수 없다.
+**현재 구현** · `recruitDeadline`이 지나면 신청을 막는다. 해당 팟의 예치자 또는 모집자가 이후 `GET /api/me`, `GET /api/me/wallet`, `GET /api/me/applications`, `GET /api/me/pods` 또는 S7~S9 API·본인 보증금 조회를 호출하면 DB가 최소 인원을 판정한다. 마감과 첫 조회 사이에는 판정이 지연될 수 있다. 팟 목록·상세 조회만으로는 처리되지 않는다. 사용자가 직접 결과나 처리 시각을 지정할 수 없다.
 
 **시연 기준** · 봉사일 다음 날 한국 시간 0시에 출석 기간을 열고 7일 뒤 같은 시각에 마감한다. 위와 같은 요청에서 기한을 판정하고, 미제출이면 전원 자동 참석을 기록한다. 개인 모집자 본인의 보증금은 유지한다.
 
@@ -468,7 +469,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 | --- | --- | --- |
 | T1 | S1 사진 | 사진 저장·업로드 방식과 허용 형식은 미확정이다. |
 | T2 | 모집·시간 | 시연은 한국 시간 시작 일시를 필수로 받고 120시간 전에 마감한다. 마감 후 등록을 거절한다. 출석 기한 등 최종 정책은 미정이다. |
-| T3 | 포인트 | 시연 기본값은 20,000P와 1원당 1P다. 개인 모집자 동액은 가정이다. 수수료·환불 한도·견적 유효 시간도 정해야 한다. |
+| T3 | 포인트 | 시연 기본값은 20,000P와 1원당 1P다. 개인 모집자 동액은 가정이다. 시연 수수료 2,000P와 견적 유효 시간 15분은 임시값이다. 환불 한도도 미정이다. |
 | T4 | AI | 모델·프롬프트·오류 규격·현재 호출 제한은 C에 반영했다. 이전 초안을 모델에 함께 보내는 재생성은 미적용이다. |
 | T5 | 팟 기한 처리 | 모집 마감과 자동 출석은 예치자 또는 모집자의 관련 요청에서 처리한다. 주기적 처리 도입 여부는 미정이다. |
 | T6 | 기관 | 이메일 발송·코드 확인 방식, 운영자 승인 화면 또는 시연용 승인 데이터 사용 여부는 미정이다. |
