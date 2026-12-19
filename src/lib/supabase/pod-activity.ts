@@ -38,7 +38,7 @@ const sheet = z.object({
 });
 const responses = {
   room: z.object({ podId: id, startsAt: instant, place: z.string(), members: z.array(person) }),
-  mine: attendance.extend({ review: review.nullable() }),
+  mine: attendance.extend({ depositId: id, review: review.nullable() }),
   sheet, submit: sheet, correct: sheet, review,
 };
 type Action = keyof typeof responses;

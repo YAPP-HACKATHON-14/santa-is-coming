@@ -45,7 +45,10 @@ export function ParticipantView({ pod, mine, onRefresh }: ActivityProps & { mine
         {mine.status === "ATTENDED" && <p>함께해 주셔서 감사해요. {mine.review ? "남겨 주신 후기를 다시 볼 수 있어요." : "오늘의 활동은 어땠나요?"}</p>}
       </section>
       {mine.status === "ATTENDED" && (
-        <ButtonLink className="w-full" href={"/pods/" + pod.id + "/review"}>{mine.review ? "내 후기 보기" : "후기 남기기"}</ButtonLink>
+        <div className="space-y-2">
+          <ButtonLink className="w-full" href={"/pods/" + pod.id + "/review"}>{mine.review ? "내 후기 보기" : "후기 남기기"}</ButtonLink>
+          <Link className={secondary + " w-full"} href={"/deposits/" + mine.depositId}>보증금 정산·내역 확인</Link>
+        </div>
       )}
       <div className="flex justify-between gap-3">
         <Link className={secondary} href="/applications">신청 내역</Link>

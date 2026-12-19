@@ -10,6 +10,7 @@ type WalletProps = {
   createIntent?: boolean;
   shortfall: number;
   applyHref: string | null;
+  settlementHref?: string;
   blockedReason: string | null;
   verifyHref: string | null;
   mode: "charge" | "refund";
@@ -27,7 +28,7 @@ type WalletProps = {
 };
 
 export default function WalletView({
-  balance, held, rate, podTitle, createIntent, shortfall, applyHref, blockedReason, verifyHref,
+  balance, held, rate, podTitle, createIntent, shortfall, applyHref, settlementHref, blockedReason, verifyHref,
   mode, amount, valid, limit, busy, retrying, error, credited, refundRequested,
   onAmountChange, onModeChange, onSubmit,
 }: WalletProps) {
@@ -43,6 +44,12 @@ export default function WalletView({
         {!!credited && <p>{points(credited)} 충전이 완료됐어요.</p>}
         {refundRequested !== null && <p>{points(refundRequested)} 환불 요청을 기록했어요. 잔액은 그대로예요.</p>}
       </div>
+      {settlementHref && (
+        <section className="space-y-2">
+          <p className="text-sm">충전만으로 기부가 확정되지는 않아요. 정산 화면에서 물품과 금액을 다시 확인해 주세요.</p>
+          <ButtonLink href={settlementHref} className="w-full">보증금 정산으로 돌아가기</ButtonLink>
+        </section>
+      )}
       {podTitle && (
         <section className="space-y-2">
           <h2 className="font-bold">{podTitle}</h2>
@@ -99,6 +106,7 @@ export default function WalletView({
           )}
         </form>
       )}
+      <Link className={secondary + " mr-5"} href="/history">포인트 이력 보기</Link>
       <Link className={secondary} href="/applications">내 신청 내역 보기</Link>
     </>
   );

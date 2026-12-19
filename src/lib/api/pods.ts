@@ -1,3 +1,5 @@
+import { appFetch } from "./app-fetch";
+
 export const organizers = ["INDIVIDUAL", "ORGANIZATION"] as const;
 export type Organizer = (typeof organizers)[number];
 
@@ -45,7 +47,7 @@ type Failed = { error: { code: string; message: string } };
 
 async function load<T>(url: string, signal: AbortSignal): Promise<T | Failed> {
   try {
-    const response = await fetch(url, { signal, cache: "no-store" });
+    const response = await appFetch(url, { signal, cache: "no-store" });
     const body = await response.json();
     if (response.ok && body?.data) return body;
     if (!response.ok && body?.error?.message) return { error: body.error };

@@ -121,6 +121,7 @@ export default function PodListView({
           <Link className="py-3" href="/applications">내 신청 내역</Link>
           <Link className="py-3" href="/my-pods">내가 만든 팟</Link>
           <Link className="py-3" href="/wallet">포인트 지갑</Link>
+          <Link className="py-3" href="/settings">설정</Link>
         </nav>
       )}
       <nav aria-label="봉사팟 바로가기" className="mt-8 grid grid-cols-2 gap-4">

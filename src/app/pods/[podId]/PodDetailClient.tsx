@@ -19,7 +19,7 @@ function applicationLink(pod: PodDetail | null) {
   }
 }
 
-export default function PodDetailClient({ id, preview }: { id: string; preview: boolean }) {
+export default function PodDetailClient({ id }: { id: string }) {
   const query = useSearchParams();
   const [pod, setPod] = useState<PodDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export default function PodDetailClient({ id, preview }: { id: string; preview: 
   return (
     <PodDetailView
       pod={pod}
-      applicationLink={preview ? null : applicationLink(pod)}
+      applicationLink={applicationLink(pod)}
       balance={balance}
       error={error}
       notFound={notFound}

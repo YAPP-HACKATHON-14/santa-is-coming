@@ -1,3 +1,5 @@
+import { appFetch } from "./app-fetch";
+
 export type Onboarding = {
   region: string;
   nickname?: string;
@@ -10,6 +12,8 @@ export type OnboardingForm = Record<keyof Onboarding, string>;
 
 export type Me = Required<Onboarding> & {
   id: string;
+  publicId: string;
+  isOperator: boolean;
   profileImageUrl: string | null;
   identityVerified: boolean;
   pointBalance: number;
@@ -22,7 +26,7 @@ type Result = { data: Me } | { error: ApiError };
 
 async function requestProfile(url: string, options: RequestInit): Promise<Result> {
   try {
-    const response = await fetch(url, { cache: "no-store", ...options });
+    const response = await appFetch(url, { cache: "no-store", ...options });
     const body = await response.json();
     if (response.ok && body?.data?.id) return { data: body.data };
     if (!response.ok && body?.error?.code) return { error: body.error };

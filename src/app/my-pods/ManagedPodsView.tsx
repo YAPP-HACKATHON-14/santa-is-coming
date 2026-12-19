@@ -37,6 +37,11 @@ export default function ManagedPodsView({ items, hasMore, onMore }: {
                   {activity.label}
                 </Link>
               )}
+              {deposit && (
+                <Link href={"/deposits/" + deposit.id} className={secondary + " w-full py-3"}>
+                  모집자 보증금 내역
+                </Link>
+              )}
             </li>
           ))}
         </ul>

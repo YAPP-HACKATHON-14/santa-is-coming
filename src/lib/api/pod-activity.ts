@@ -18,7 +18,7 @@ export type AttendanceResult = {
   auto: boolean;
   confirmedAt: string | null;
 };
-export type MyAttendance = AttendanceResult & { review: Review | null };
+export type MyAttendance = AttendanceResult & { depositId: string; review: Review | null };
 export type AttendanceSheet = {
   version: number;
   dueAt: string;

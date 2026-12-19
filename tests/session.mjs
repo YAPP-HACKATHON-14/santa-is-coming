@@ -27,12 +27,13 @@ export function browser(origin) {
     assert.ok([status].flat().includes(res.status), path + " returned " + res.status + " " + (body.error?.code ?? ""));
     if (res.ok) assert.ok(body.data != null);
     else assert.ok(body.error?.code);
-    return { status: res.status, data: body.data, error: body.error };
+    return { status: res.status, data: body.data, nextCursor: body.nextCursor, error: body.error };
   }
   return {
     get: (path, status = 200) => request(path, status, undefined, undefined, "GET"),
     post: (path, input, status, key = randomUUID()) => request(path, status, input, key, "POST"),
     put: (path, input, status, key = randomUUID()) => request(path, status, input, key, "PUT"),
+    delete: (path, status, key = randomUUID()) => request(path, status, undefined, key, "DELETE"),
     patch: (path, input, status, key = randomUUID()) => request(path, status, input, key, "PATCH"),
   };
 }

@@ -37,6 +37,7 @@ function ReviewEditor({ pod, mine, onRefresh }: ReviewData & { onRefresh: () => 
     <SavedReview
       title={pod.title}
       review={saved}
+      depositId={mine.depositId}
       showWishlist={pod.organizerType === "ORGANIZATION" && pod.wishlistEnabled}
     />
   );

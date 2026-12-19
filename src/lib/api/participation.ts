@@ -1,3 +1,4 @@
+import { appFetch } from "./app-fetch";
 import type { ApiError } from "./onboarding";
 import type { PodCard } from "./pods";
 
@@ -29,7 +30,7 @@ export type Result<T> = { data: T; nextCursor?: string | null } | { error: Reque
 
 export async function request<T>(url: string, options: RequestInit): Promise<Result<T>> {
   try {
-    const response = await fetch(url, { cache: "no-store", ...options });
+    const response = await appFetch(url, { cache: "no-store", ...options });
     const body = await response.json();
     if (response.ok && body?.data != null) return body;
     if (!response.ok && body?.error?.code && body.error.message) return { error: body.error };

@@ -14,8 +14,8 @@ export function ReviewUnavailable({ podId }: { podId: string }) {
   );
 }
 
-export function SavedReview({ title, review, showWishlist }: {
-  title: string; review: Review; showWishlist: boolean;
+export function SavedReview({ title, review, depositId, showWishlist }: {
+  title: string; review: Review; depositId: string; showWishlist: boolean;
 }) {
   return (
     <>
@@ -28,8 +28,9 @@ export function SavedReview({ title, review, showWishlist }: {
         <p className="whitespace-pre-wrap">{review.body}</p>
         <div className="text-sm text-wemo-muted"><PodTime value={review.createdAt} /></div>
       </article>
-      {showWishlist && <p>이 기관에는 필요한 물품을 모아 둔 위시리스트가 있어요. 물품 기부는 선택이에요.</p>}
-      <ButtonLink href="/applications" className="w-full">신청 내역으로</ButtonLink>
+      {showWishlist && <p>기관에서 필요한 물품을 고르거나 보증금을 전액 돌려받을 수 있어요.</p>}
+      <ButtonLink href={"/deposits/" + depositId} className="w-full">보증금 정산·내역 확인</ButtonLink>
+      <Link href="/applications" className={secondary}>신청 내역으로</Link>
     </>
   );
 }
@@ -68,7 +69,7 @@ export function ReviewForm({ title, target, body, length, valid, busy, retrying,
         <p id="review-length" className={"mt-2 text-right text-sm " + (length > 500 ? "text-wemo-primary" : "text-wemo-muted")}>{length} / 500자</p>
       </div>
       <p id="review-hint" className="text-sm leading-relaxed text-wemo-muted">
-        후기는 팟마다 한 번만 남길 수 있고 추후 모집자 프로필에 공개될 수 있어요. 실명이나 연락처 등 개인정보는 적지 말아 주세요.
+        후기는 팟마다 한 번만 남길 수 있어요. 작성자 닉네임과 후기가 모집자 또는 기관의 공개 프로필에 표시돼요. 실명이나 연락처 등 개인정보는 적지 말아 주세요.
       </p>
       {error && <p className="font-semibold text-wemo-primary" role="alert">{error.message}</p>}
       {duplicate ? <Button className="w-full" type="button" onClick={onRefresh}>내 후기 불러오기</Button> : (
