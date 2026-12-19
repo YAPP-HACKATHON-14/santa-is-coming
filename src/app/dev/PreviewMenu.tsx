@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { reset, start, type Scenario } from "@/lib/preview/state";
 
 type Screen = [label: string, path: string, scenario?: Scenario];
@@ -52,9 +52,30 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
       ["기부 완료 · 증빙", "/donations/:id", "donated"],
     ],
   },
+  {
+    title: "설정과 기관 관리", number: "S13–14",
+    screens: [
+      ["기관 신청", "/settings", "settings"], ["운영자 승인 대기", "/settings", "pending"],
+      ["승인된 기관", "/settings"], ["기관 승인 관리", "/admin/organization-requests", "operator"],
+      ["위시리스트 관리", "/wishlist", "wishlist"], ["기관 권한 없음", "/wishlist", "settings"],
+    ],
+  },
+  {
+    title: "이력과 프로필", number: "S15–16",
+    screens: [
+      ["마감 전 신청 취소", "/applications", "applied"],
+      ["포인트 이력 · 기부 증빙", "/history", "ledger"], ["거래 이력 없음", "/history", "emptyLedger"],
+      ["개인 프로필 · 받은 후기", "/profiles/u_preview", "reviewed"],
+      ["기관 프로필", "/profiles/o_preview_4", "donated"],
+    ],
+  },
 ];
 
+const subscribe = () => () => {};
+
 export default function PreviewMenu() {
+  // On the first local compilation the menu can paint before click handlers attach.
+  const ready = useSyncExternalStore(subscribe, () => true, () => false);
   const [message, setMessage] = useState("");
   function open(screen?: Screen) {
     try {
@@ -92,7 +113,7 @@ export default function PreviewMenu() {
             </div>
             <div className="flex flex-wrap gap-2">
               {screens.map(screen => (
-                <button type="button" key={screen[0]} onClick={() => open(screen)}
+                <button type="button" disabled={!ready} key={screen[0]} onClick={() => open(screen)}
                   className="min-h-11 cursor-pointer rounded-xl bg-wemo-orange-50 px-3.5 text-sm font-semibold text-wemo-orange-950 transition-colors hover:bg-wemo-orange-100 focus-visible:outline-2 focus-visible:outline-wemo-info">
                   {screen[0]}
                 </button>
@@ -102,10 +123,10 @@ export default function PreviewMenu() {
         ))}
       </div>
       <footer className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-wemo-muted">
-        <button type="button" className="min-h-11 cursor-pointer font-semibold underline underline-offset-4" onClick={() => open()}>
+        <button type="button" disabled={!ready} className="min-h-11 cursor-pointer font-semibold underline underline-offset-4" onClick={() => open()}>
           목업 초기화
         </button>
-        <p role="status">{message || "화면 상단의 ‘화면 선택’으로 돌아오세요."}</p>
+        <p role="status">{!ready ? "메뉴를 준비하고 있어요…" : message || "화면 상단의 ‘화면 선택’으로 돌아오세요."}</p>
       </footer>
     </main>
   );

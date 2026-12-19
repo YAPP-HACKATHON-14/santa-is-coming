@@ -1,11 +1,13 @@
 import type { PodDetail } from "../api/pods";
 import type { Deposit, DonationDetail, Quote, Selection, Settlement } from "../api/settlement";
+import { record } from "./account";
 import type { Session } from "./state";
 
-const wishlist = [
+export const wishlist = [
   { id: "socks", name: "겨울 양말 세트", pricePoints: 9000, imageUrl: null },
   { id: "warmers", name: "손난로 묶음", pricePoints: 6000, imageUrl: null },
-  { id: "blanket", name: "무릎담요", pricePoints: 12000, imageUrl: null },
+  { id: "blanket", name: "무릎 담요", pricePoints: 12000, imageUrl: null },
+  { id: "cream", name: "보습 크림", pricePoints: 3000, imageUrl: null },
 ];
 const types = ["RECEIPT", "DELIVERY_CONFIRMATION", "CERTIFICATE", "TAX_RECEIPT"] as const;
 
@@ -38,12 +40,14 @@ export function previewSettlement(
   session: Session, pod: PodDetail, deposit: Deposit, method: string, action: string | undefined, input: string,
 ) {
   const canReturn = deposit.status === "RETURNABLE";
-  const canDonate = canReturn && pod.organizerType === "ORGANIZATION" && pod.wishlistEnabled;
+  const available = pod.organizer.id === "o_preview_4"
+    ? session.org.wishlist.items.filter(item => item.selected) : wishlist;
+  const canDonate = canReturn && available.length > 0 && pod.organizerType === "ORGANIZATION" && pod.wishlistEnabled;
   const fail = (code: string, message: string) => Response.json({ error: { code, message } }, { status: 409 });
   if (method === "GET" && !action) {
     const data: Settlement = {
       deposit, podTitle: pod.title, organizationName: pod.organizerType === "ORGANIZATION" ? pod.organizer.nickname : null,
-      canReturn, canDonate, pointBalance: session.me.pointBalance, wishlist: canDonate ? wishlist : [],
+      canReturn, canDonate, pointBalance: session.me.pointBalance, wishlist: canDonate ? available : [],
       canReview: deposit.role === "PARTICIPANT" && pod.status === "ATTENDANCE_CONFIRMED" && !session.attendance.review,
       donationId: deposit.status === "DONATED" ? session.donation?.id ?? null : null,
     };
@@ -52,13 +56,13 @@ export function previewSettlement(
   if (method !== "POST" || !canReturn) return fail("NOT_RETURNABLE", "정산 가능한 보증금이 없어요.");
   if (action === "return") {
     session.returnedId = deposit.id;
-    session.me.pointBalance += deposit.amount;
+    record(session, "DEPOSIT_RETURN", deposit.amount, deposit.amount, pod.id, deposit.id);
     deposit.status = "RETURNED";
   } else {
     if (!canDonate) return fail("DONATION_DISABLED", "물품을 기부할 수 없어요.");
     if (action === "donation-quotes") {
       const items: Selection[] = JSON.parse(input).items;
-      if (!items?.length || items.some(i => !wishlist.some(row => row.id === i.itemId)
+      if (!items?.length || items.some(i => !available.some(row => row.id === i.itemId)
         || !Number.isInteger(i.quantity) || i.quantity < 1 || i.quantity > 99)) {
         return fail("INVALID_ITEM", "물품과 수량을 확인해 주세요.");
       }
@@ -71,10 +75,10 @@ export function previewSettlement(
     }
     if (quote.differencePoints > session.me.pointBalance) return fail("INSUFFICIENT_POINTS", "포인트가 부족해요.");
     session.donation = sampleDonation(pod, quote);
-    session.me.pointBalance -= quote.differencePoints;
+    record(session, "DONATION", quote.totalPoints, -quote.differencePoints, pod.id, deposit.id, pod.id);
     deposit.status = "DONATED";
   }
   delete session.quote;
-  const data = { deposit, pointBalance: session.me.pointBalance, ledgerId: crypto.randomUUID() };
+  const data = { deposit, pointBalance: session.me.pointBalance, ledgerId: session.ledger[0].id };
   return Response.json({ data: action === "return" ? data : { ...data, donationId: pod.id, status: "PAID" } });
 }

@@ -4,10 +4,14 @@ import type { AttendanceSheet, MyAttendance, Person } from "../api/pod-activity"
 import type { PodDetail } from "../api/pods";
 import type { DonationDetail, Quote } from "../api/settlement";
 import { previewDetails } from "../preview-pods";
+import type { LedgerEntry } from "../api/account-activity";
+import type { Application } from "../api/participation";
+import { organizationExample, type OrganizationPreview } from "./organization";
+import { record } from "./account";
 import { sampleDonation } from "./settlement";
 
-const key = "wimo:preview:v1";
-const organization = { id: "o_preview", name: "연남 별빛나눔터", neighborhood: "연남동", address: "별빛나눔터 1층 작업실" };
+const key = "wimo:preview:v2";
+const organization = { id: "preview_4", name: "연남 별빛나눔터", neighborhood: "연남동", address: "별빛나눔터 1층 작업실" };
 const viewer = "preview-user";
 const draftKey = `wimo:create:v1:${viewer}:${organization.id}`;
 export const draft = {
@@ -17,10 +21,13 @@ export const draft = {
 
 export type Scenario = "default" | "welcome" | "verify" | "low" | "applied" | "history" |
   "managed" | "room" | "manager" | "attended" | "reviewed" | "org" | "draft" | "full" |
-  "donate" | "donated";
+  "donate" | "donated" | "settings" | "pending" | "operator" | "ledger" | "emptyLedger" | "wishlist";
 
 export type Session = {
   me: Me;
+  org: OrganizationPreview;
+  ledger: LedgerEntry[];
+  cancelled: Application[];
   welcome: boolean;
   pods: PodDetail[];
   sheet: AttendanceSheet;
@@ -43,13 +50,17 @@ export function join(pod: PodDetail) {
 
 export function example(scenario: Scenario): Session {
   const me: Me = {
-    publicId: neighbors[0].id, isOperator: false,
+    publicId: neighbors[0].id, isOperator: scenario === "operator",
     id: viewer, region: "연남동", nickname: "겨울산책", bio: "", talents: [], keywords: [],
     profileImageUrl: null, identityVerified: scenario !== "verify" && scenario !== "welcome",
     pointBalance: scenario === "low" ? 5000 : 50000, orgStatus: "APPROVED", organization,
   };
+  if (["welcome", "settings", "pending", "operator"].includes(scenario)) {
+    me.orgStatus = scenario === "pending" ? "EMAIL_VERIFIED" : "NONE";
+    me.organization = null;
+  }
   const pods = previewDetails();
-  const donating = scenario === "donate" || scenario === "donated";
+  const donating = scenario === "donate" || scenario === "donated" || scenario === "ledger" || scenario === "wishlist";
   const current = donating ? pods[4] : pods[0];
   if (donating) current.wishlistEnabled = true;
   const now = Date.now();
@@ -86,9 +97,10 @@ export function example(scenario: Scenario): Session {
     cancelled.canManageAttendance = own;
     if (!own) cancelled.myApplicationId = crypto.randomUUID();
   }
-  return {
+  const session: Session = {
+    org: organizationExample(me.isOperator), ledger: [], cancelled: [],
     me, pods, welcome: scenario === "welcome",
-    donation: scenario === "donated" ? sampleDonation(current) : undefined,
+    donation: scenario === "donated" || scenario === "ledger" ? sampleDonation(current) : undefined,
     sheet: {
       version: 1, submittedAt: null, dueAt: new Date(now + 6 * day).toISOString(),
       entries: neighbors.map(({ nickname }) => ({
@@ -106,6 +118,21 @@ export function example(scenario: Scenario): Session {
       } : null,
     },
   };
+  if (scenario === "emptyLedger") me.pointBalance = 0;
+  const held = pods.filter(p => p.myApplicationId || (p.canManageAttendance && p.organizerType === "INDIVIDUAL"));
+  const balance = me.pointBalance;
+  me.pointBalance = 0;
+  if (balance || held.length) {
+    const initial = balance + held.filter(p => p.status !== "CANCELLED").length * 20000;
+    record(session, "CHARGE", initial, initial);
+    for (const pod of held) {
+      record(session, "DEPOSIT_HOLD", 20000, -20000, pod.id, pod.id);
+      if (pod.status === "CANCELLED") record(session, "DEPOSIT_RETURN", 20000, 20000, pod.id, pod.id);
+    }
+    if (session.donation) record(session, "DONATION", 20000, 0, current.id, current.id, session.donation.id);
+    session.ledger.forEach((row, i) => { row.createdAt = new Date(now - (i + 1) * 3600000).toISOString(); });
+  }
+  return session;
 }
 
 export function save(session: Session) {
@@ -122,8 +149,14 @@ export function read(): Session {
 }
 
 export function reset() {
+  const saved = sessionStorage.getItem(key);
+  if (saved) {
+    const session = JSON.parse(saved) as Session;
+    for (const pod of session.pods) sessionStorage.removeItem("wemo:donate:" + pod.id);
+  }
   sessionStorage.removeItem(key);
   sessionStorage.removeItem(draftKey);
+  sessionStorage.removeItem("wemo:create:v1:" + viewer + ":");
 }
 
 export function start(scenario: Scenario) {
@@ -142,6 +175,5 @@ export function start(scenario: Scenario) {
     sessionStorage.setItem(draftKey, JSON.stringify({ form, pendingKey: null }));
   }
   const full = session.pods.find(pod => pod.remainingSeats === 0);
-  if (scenario === "donate") sessionStorage.removeItem("wemo:donate:" + session.attendance.depositId);
   return scenario === "full" && full ? full.id : session.attendance.depositId;
 }

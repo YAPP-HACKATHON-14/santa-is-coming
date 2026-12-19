@@ -4,6 +4,8 @@ import type { AttendanceCorrection, AttendanceSubmit } from "../api/pod-activity
 import type { CreatePod, ManagedPod } from "../api/pod-creation";
 import type { PodDetail } from "../api/pods";
 import { asCard } from "../preview-pods";
+import { previewLedger, previewProfile, record } from "./account";
+import { previewOrganization } from "./organization";
 import { previewSettlement } from "./settlement";
 import { draft, join, neighbors, read, save, type Session } from "./state";
 
@@ -24,12 +26,14 @@ function deposit(pod: PodDetail, role: "PARTICIPANT" | "CREATOR", session?: Sess
 }
 
 function history(session: Session): Application[] {
-  return session.pods.filter(p => p.myApplicationId).map(p => ({
+  const active = session.pods.filter(p => p.myApplicationId).map<Application>(p => ({
     applicationId: p.myApplicationId!, pod: asCard(p),
     createdAt: new Date(Math.min(Date.now(), Date.parse(p.recruitDeadline))).toISOString(),
-    status: p.status === "CANCELLED" ? "CANCELLED" : "APPLIED", canCancel: false,
+    status: "APPLIED",
+    canCancel: p.status === "RECRUITING" && Date.parse(p.recruitDeadline) > Date.now(),
     deposit: deposit(p, "PARTICIPANT", session),
   }));
+  return [...active, ...session.cancelled];
 }
 
 function managed({ pods }: Session): ManagedPod[] {
@@ -58,12 +62,13 @@ function detail(pod: PodDetail, session: Session): PodDetail {
 function register(session: Session, data: CreatePod) {
   const { me } = session;
   const org = data.organizerType === "ORGANIZATION" ? me.organization : null;
+  if (!org && data.organizerType === "ORGANIZATION") return error("ORG_NOT_APPROVED", "기관 승인이 필요해요.", 403);
   if (!org && me.pointBalance < cost) return error("INSUFFICIENT_POINTS", "포인트가 부족해요.");
   const pod: PodDetail = {
     ...data, id: crypto.randomUUID(), status: "RECRUITING",
     neighborhood: data.organizerType === "INDIVIDUAL" ? data.neighborhood : org!.neighborhood,
     place: data.organizerType === "INDIVIDUAL" ? data.place : org!.address,
-    organizer: { id: org?.id ?? me.id, nickname: org?.name ?? me.nickname, profileImageUrl: null },
+    organizer: { id: org ? "o_" + org.id : me.publicId, nickname: org?.name ?? me.nickname, profileImageUrl: null },
     recruitDeadline: new Date(Date.parse(data.startsAt) - 5 * 86_400_000).toISOString(),
     maxParticipants: data.maxParticipants ?? null, remainingSeats: data.maxParticipants ?? null,
     ageLimit: data.ageLimit ?? { type: "NONE" }, applicantCount: 0, depositPoints: cost,
@@ -74,7 +79,7 @@ function register(session: Session, data: CreatePod) {
     eligibility: "ORGANIZER", eligibilityReason: null,
   };
   session.pods.unshift(pod);
-  if (!org) me.pointBalance -= cost;
+  if (!org) record(session, "DEPOSIT_HOLD", cost, -cost, pod.id, pod.id);
   return ok({ pod, deposit: managed(session)[0].deposit, pointBalance: me.pointBalance });
 }
 
@@ -113,6 +118,10 @@ function activity(session: Session, pod: PodDetail, path: string, method: string
 function respond(session: Session, url: URL, method: string, input: string): Response {
   const { me, pods } = session;
   const { pathname, searchParams: query } = url;
+  const org = previewOrganization(session, url, method, input);
+  if (org) return org;
+  const profile = pathname.match(/^\/api\/profiles\/([^/]+)$/);
+  if (profile && method === "GET") return previewProfile(session, profile[1]);
   switch (method + " " + pathname) {
     case "GET /api/me":
       if (session.welcome && location.pathname === "/") return error("UNAUTHENTICATED", "시작하기", 401);
@@ -121,9 +130,12 @@ function respond(session: Session, url: URL, method: string, input: string): Res
       const data: Onboarding = JSON.parse(input);
       me.region = data.region;
       me.nickname = data.nickname || me.nickname;
+      me.bio = data.bio ?? me.bio;
+      me.talents = data.talents ?? me.talents;
       session.welcome = false;
       return ok(me);
     }
+    case "GET /api/me/history": return previewLedger(session, query);
     case "GET /api/me/wallet": return ok(wallet(session));
     case "GET /api/me/applications": return page(history(session));
     case "GET /api/me/pods": return page(managed(session));
@@ -132,11 +144,15 @@ function respond(session: Session, url: URL, method: string, input: string): Res
       return ok({ identityVerified: true });
     case "POST /api/me/charges": {
       const amount = Number(JSON.parse(input).amountWon);
-      me.pointBalance += amount;
+      record(session, "CHARGE", amount, amount);
       return ok({ creditedPoints: amount, pointBalance: me.pointBalance });
     }
-    case "POST /api/me/refund-requests":
-      return ok({ points: JSON.parse(input).points, status: "REQUESTED" });
+    case "POST /api/me/refund-requests": {
+      const { points } = JSON.parse(input);
+      if (points > me.pointBalance) return error("INSUFFICIENT_POINTS", "포인트가 부족해요.");
+      const row = record(session, "REFUND_REQUEST", points, 0);
+      return ok({ requestId: row.id, points, status: "REQUESTED", createdAt: row.createdAt });
+    }
     case "POST /api/pods/draft":
       return ok(draft);
     case "POST /api/pods": return register(session, JSON.parse(input));
@@ -155,21 +171,36 @@ function respond(session: Session, url: URL, method: string, input: string): Res
   }
   const settlement = pathname.match(/^\/api\/deposits\/([^/]+)(?:\/(.*))?$/);
   if (settlement) {
-    const pod = pods.find(p => p.id === settlement[1]);
     const hold = history(session).find(row => row.deposit.id === settlement[1])?.deposit
       ?? managed(session).find(row => row.deposit?.id === settlement[1])?.deposit;
+    const pod = pods.find(p => p.id === hold?.podId);
     return pod && hold ? previewSettlement(session, pod, hold, method, settlement[2], input) : missing();
   }
   const match = pathname.match(/^\/api\/pods\/([^/]+)(?:\/(.*))?$/);
   const pod = pods.find(p => p.id === match?.[1]);
   if (!match || !pod) return missing();
   if (!match[2] && method === "GET") return ok(detail(pod, session));
+  if (method === "DELETE" && match[2]?.startsWith("applications/")) {
+    const item = history(session).find(row => row.applicationId === pod.myApplicationId);
+    if (!item || match[2] !== "applications/" + item.applicationId) return missing();
+    if (!item.canCancel) return error("CANCELLATION_CLOSED", "모집 마감 후에는 취소할 수 없어요.");
+    const returned = { ...item.deposit, id: item.applicationId, status: "RETURNED" } as const;
+    for (const row of session.ledger) if (row.depositId === pod.id) row.depositId = returned.id;
+    pod.hasApplied = false;
+    pod.myApplicationId = null;
+    pod.applicantCount--;
+    if (pod.remainingSeats !== null) pod.remainingSeats++;
+    session.cancelled.unshift({ ...item, pod: asCard(pod), status: "CANCELLED", canCancel: false, deposit: returned });
+    record(session, "DEPOSIT_RETURN", cost, cost, pod.id, returned.id);
+    return ok({ applicationId: item.applicationId, deposit: returned, status: "CANCELLED",
+      hasApplied: false, pointBalance: me.pointBalance });
+  }
   if (match[2] === "applications" && method === "POST") {
     if (pod.hasApplied) return error("ALREADY_APPLIED", "이미 신청했어요.");
     if (detail(pod, session).eligibility !== "AVAILABLE") return error("INVALID_STATE", "신청할 수 없어요.");
     if (me.pointBalance < cost) return error("INSUFFICIENT_POINTS", "포인트가 부족해요.");
     join(pod);
-    me.pointBalance -= cost;
+    record(session, "DEPOSIT_HOLD", cost, -cost, pod.id, pod.id);
     return ok({ hasApplied: true, pointBalance: me.pointBalance });
   }
   return activity(session, pod, match[2] ?? "", method, input);
@@ -183,6 +214,7 @@ export async function previewRequest(path: string, options: RequestInit) {
   const session = read();
   if (key && session.lastWrite?.key === key) return Response.json(session.lastWrite.body);
   const result = respond(session, new URL(path, location.origin), method, String(options.body ?? "{}"));
+  if (!result.ok && path === "/api/me/organization/verify") save(session);
   if (result.ok && method !== "GET") {
     if (key) session.lastWrite = { key, body: await result.clone().json() };
     save(session);
