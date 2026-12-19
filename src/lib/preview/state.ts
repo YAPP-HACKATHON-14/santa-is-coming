@@ -19,8 +19,8 @@ export const draft = {
   description: "따뜻한 양말과 손난로를 한 세트씩 담고 짧은 안부 카드를 써요. 처음 오시는 분도 함께할 수 있도록 두 명씩 짝을 지어 진행해요.",
 };
 
-export type Scenario = "default" | "welcome" | "verify" | "low" | "applied" | "history" |
-  "managed" | "room" | "manager" | "attended" | "reviewed" | "org" | "draft" | "full" |
+export type Scenario = "default" | "welcome" | "verify" | "low" | "applied" | "myPods" |
+  "room" | "manager" | "attended" | "reviewed" | "org" | "draft" | "full" |
   "donate" | "donated" | "settings" | "pending" | "operator" | "ledger" | "emptyLedger" | "wishlist";
 
 export type Session = {
@@ -38,8 +38,13 @@ export type Session = {
   lastWrite?: { key: string; method: string; path: string; body: unknown };
 };
 
-export const neighbors: Person[] = ["겨울산책", "하얀장갑", "작은모닥불"].map((nickname, i) =>
+export const neighbors: Person[] = ["겨울산책", "하얀장갑", "작은모닥불", "눈꽃"].map((nickname, i) =>
   ({ id: "u_neighbor_" + i, nickname, profileImageUrl: null }));
+
+export function members(pod: PodDetail) {
+  // The viewer is the first neighbor and is never counted as a participant in their own pod.
+  return pod.canManageAttendance ? neighbors.slice(1) : neighbors.slice(0, 3);
+}
 
 export function join(pod: PodDetail) {
   pod.hasApplied = true;
@@ -66,7 +71,7 @@ export function example(scenario: Scenario): Session {
   const now = Date.now();
   const day = 86_400_000;
   const attended = donating || scenario === "attended" || scenario === "reviewed";
-  if (scenario === "managed" || scenario === "manager") {
+  if (scenario === "manager") {
     current.canManageAttendance = true;
     current.organizer = neighbors[0];
   }
@@ -81,21 +86,29 @@ export function example(scenario: Scenario): Session {
       current.myApplicationId = crypto.randomUUID();
     }
   }
-  if (scenario === "applied" || scenario === "history") join(current);
-  if (scenario === "history" || scenario === "managed") {
-    const own = scenario === "managed";
-    const other = pods[4];
-    other.canManageAttendance = own;
-    if (!own) join(other);
-    other.status = "CONFIRMED";
-    other.startsAt = new Date(now + 2 * day).toISOString();
-    other.recruitDeadline = new Date(now - 3 * day).toISOString();
-    other.applicantCount = 3;
-    if (other.maxParticipants !== null) other.remainingSeats = other.maxParticipants - other.applicantCount;
-    const cancelled = pods[1];
-    cancelled.status = "CANCELLED";
-    cancelled.canManageAttendance = own;
-    if (!own) cancelled.myApplicationId = crypto.randomUUID();
+  if (scenario === "applied") join(current);
+  if (scenario === "myPods") {
+    // Both tabs use one account, with separate applications and hosted pods at each stage.
+    const [open, hostedRoom, hostedCancelled, cancelled, hostedOrg, room] = pods;
+    join(open);
+    join(room);
+    cancelled.myApplicationId = crypto.randomUUID();
+    for (const pod of [hostedRoom, hostedCancelled]) {
+      pod.organizer = neighbors[0];
+      pod.canManageAttendance = true;
+    }
+    hostedOrg.canManageAttendance = true;
+    hostedOrg.applicantCount = 2;
+    for (const pod of [room, hostedRoom, cancelled, hostedCancelled]) {
+      const confirmed = pod === room || pod === hostedRoom;
+      pod.status = confirmed ? "CONFIRMED" : "CANCELLED";
+      pod.startsAt = new Date(now + (confirmed ? 2 : 1) * day).toISOString();
+      pod.recruitDeadline = new Date(Date.parse(pod.startsAt) - 5 * day).toISOString();
+      pod.applicantCount = confirmed ? members(pod).length : 1;
+      pod.remainingSeats = pod.maxParticipants === null ? null : pod.maxParticipants - pod.applicantCount;
+    }
+    // Start both histories with the active pod and keep cancelled entries last.
+    pods.splice(0, 6, open, hostedOrg, room, hostedRoom, cancelled, hostedCancelled);
   }
   const session: Session = {
     org: organizationExample(me.isOperator), ledger: [], cancelled: [],
@@ -103,7 +116,7 @@ export function example(scenario: Scenario): Session {
     donation: scenario === "donated" || scenario === "ledger" ? sampleDonation(current) : undefined,
     sheet: {
       version: 1, submittedAt: null, dueAt: new Date(now + 6 * day).toISOString(),
-      entries: neighbors.map(({ nickname }) => ({
+      entries: members(current).map(({ nickname }) => ({
         nickname, applicationId: crypto.randomUUID(), status: "PENDING", confirmedAt: null, auto: false,
       })),
     },

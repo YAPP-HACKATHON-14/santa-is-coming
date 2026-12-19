@@ -10,7 +10,8 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
     title: "시작과 탐색", number: "S1–3",
     screens: [
       ["첫 방문", "/", "welcome"], ["동네 설정", "/onboarding", "welcome"],
-      ["내 동네 홈", "/"], ["전체 봉사팟", "/pods"], ["검색 결과 없음", "/pods?region=새싹동"],
+      ["내 동네 홈", "/", "myPods"], ["비로그인 둘러보기", "/pods?region=", "welcome"],
+      ["전체 봉사팟", "/pods?region="], ["검색 결과 없음", "/pods?region=새싹동"],
       ["모집 상세", "/pods/:id"], ["정원 마감", "/pods/:id", "full"],
     ],
   },
@@ -30,10 +31,10 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
     ],
   },
   {
-    title: "내 활동", number: "내역",
+    title: "내 팟 확인하기", number: "S2",
     screens: [
-      ["내 신청 내역", "/applications", "history"], ["신청 내역 없음", "/applications"],
-      ["내가 만든 팟", "/my-pods", "managed"], ["모집 내역 없음", "/my-pods"],
+      ["내 신청 내역", "/applications", "myPods"], ["내가 만든 팟", "/my-pods", "myPods"],
+      ["신청 내역 없음", "/applications"], ["모집 내역 없음", "/my-pods"],
     ],
   },
   {

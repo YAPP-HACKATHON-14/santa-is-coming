@@ -7,7 +7,7 @@ import { asCard } from "../preview-pods";
 import { previewLedger, previewProfile, record } from "./account";
 import { previewOrganization } from "./organization";
 import { previewSettlement } from "./settlement";
-import { draft, join, neighbors, read, restart, save, type Session } from "./state";
+import { draft, join, members, neighbors, read, restart, save, type Session } from "./state";
 
 const cost = 20000;
 const ok = (data: unknown) => Response.json({ data });
@@ -87,7 +87,7 @@ function activity(session: Session, pod: PodDetail, path: string, method: string
   const { attendance, sheet } = session;
   if (path === "room") {
     if (pod.status !== "CONFIRMED") return error("ROOM_CLOSED", "아직 팟 방이 열리지 않았어요.");
-    return ok({ podId: pod.id, startsAt: pod.startsAt, place: pod.place, members: neighbors });
+    return ok({ podId: pod.id, startsAt: pod.startsAt, place: pod.place, members: members(pod) });
   }
   if (path === "reviews" && method === "POST") {
     if (attendance.status !== "ATTENDED") return error("NOT_ATTENDED", "참석한 후 후기를 작성해 주세요.");
