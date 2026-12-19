@@ -8,7 +8,8 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
   {
     title: "시작과 탐색", number: "S1–3",
     screens: [
-      ["첫 방문 · 통계 카드", "/", "welcome"], ["동네 설정 · 모의 위치", "/onboarding", "welcome"],
+      ["첫 방문 · 통계 카드", "/", "welcome"], ["참여 방법 · 8단계", "/about#how", "myPods"],
+      ["동네 설정 · 모의 위치", "/onboarding", "welcome"],
       ["성수동 봉사팟", "/pods?region=성수동"],
       ["내 동네 홈", "/", "myPods"], ["비로그인 둘러보기", "/pods?region=", "welcome"],
       ["전체 봉사팟", "/pods?region="], ["검색 결과 없음", "/pods?region=새싹동"],
