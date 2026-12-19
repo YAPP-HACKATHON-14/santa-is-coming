@@ -23,15 +23,27 @@
     background: var(--wemo-gradient-action);
     box-shadow: var(--wemo-button-shadow);
     padding: 0.75rem 1.5rem;
-    color: var(--color-wemo-orange-950);
+    color: var(--color-wemo-orange-900);
     cursor: pointer;
     font-weight: 700;
     text-align: center;
-    transition: filter 0.2s, transform 0.2s;
+    transition:
+      filter 0.2s,
+      transform 0.2s;
   }
 
-  .wemo-button:hover:not(:disabled) { filter: brightness(1.05); }
-  .wemo-button:active:not(:disabled) { transform: translateY(1px); }
-  .wemo-button:focus-visible { outline: 2px solid var(--color-wemo-orange-700); outline-offset: 3px; }
-  .wemo-button:disabled { cursor: not-allowed; opacity: 0.5; }
+  .wemo-button:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+  .wemo-button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  .wemo-button:focus-visible {
+    outline: 2px solid var(--color-wemo-orange-700);
+    outline-offset: 3px;
+  }
+  .wemo-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
 }
