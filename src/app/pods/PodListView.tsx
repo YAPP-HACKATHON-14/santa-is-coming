@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/Button";
+import { FilterPill } from "@/components/FilterPill";
 import type { Organizer, PodCard } from "@/lib/api/pods";
 
 type PodListViewProps = {
@@ -153,17 +154,15 @@ export default function PodListView({
         </Button>
       </form>
       <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
-        <div role="group" aria-label="모집 주체" className="flex gap-1">
+        <div role="group" aria-label="모집 주체" className="flex flex-wrap gap-2">
           {filters.map(([value, label]) => (
-            <button
+            <FilterPill
               key={label}
-              type="button"
-              aria-pressed={value === organizerType}
+              selected={value === organizerType}
               onClick={() => onFilter(value)}
-              className="min-h-11 rounded-full px-3 font-semibold text-wemo-muted aria-pressed:bg-wemo-ink aria-pressed:text-wemo-card"
             >
               {label}
-            </button>
+            </FilterPill>
           ))}
         </div>
         {region && (
