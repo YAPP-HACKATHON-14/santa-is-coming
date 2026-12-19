@@ -15,7 +15,7 @@ type OnboardingViewProps = {
 };
 
 const inputStyle =
-  "mt-2 block w-full rounded-xl border border-transparent bg-wemo-surface px-4 py-3.5 text-base font-normal placeholder:text-wemo-muted focus:border-wemo-blue-500 focus:bg-white focus:ring-2 focus:ring-wemo-blue-200 focus:outline-none aria-invalid:border-wemo-coral-600";
+  "block w-full rounded-xl border border-wemo-border bg-wemo-card px-4 py-3.5 text-base font-normal transition-[border-color,box-shadow] placeholder:text-wemo-muted focus:border-wemo-blue-500 focus:ring-2 focus:ring-wemo-blue-100 focus:outline-none aria-invalid:border-wemo-coral-600 aria-invalid:focus:ring-wemo-coral-100";
 
 const profileFields = ["nickname", "bio", "talents", "keywords"] as const;
 const talentSuggestions = ["사진 촬영", "손뜨개", "요리", "글쓰기", "디자인", "악기 연주"] as const;
@@ -166,7 +166,7 @@ export default function OnboardingView({
                         <circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" strokeWidth="2" />
                         <path d="m16 16 5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
                       </svg>
-                      <input {...inputProps("region")} className={`${inputStyle} mt-0 pl-12`} placeholder="동네 이름을 입력해 주세요" required maxLength={40} />
+                      <input {...inputProps("region")} className={`${inputStyle} pl-12`} placeholder="동네 이름을 입력해 주세요" required maxLength={40} />
                     </span>
                   </label>
                   <p className="mt-3 text-right text-sm font-semibold text-wemo-orange-700">
@@ -202,13 +202,13 @@ export default function OnboardingView({
                     {field === "nickname" ? "닉네임" : field === "bio" ? "자기소개" : field === "talents" ? "나눌 수 있는 재능" : "관심 키워드"}
                   </span>
                   {field === "bio" ? (
-                    <textarea {...inputProps("bio")} className={`${inputStyle} mt-0`} maxLength={200} rows={3} placeholder="이웃과 함께할 첫 봉사를 기대하고 있어요." />
+                    <textarea {...inputProps("bio")} maxLength={200} rows={3} placeholder="이웃과 함께할 첫 봉사를 기대하고 있어요." />
                   ) : field === "nickname" ? (
-                    <input {...inputProps("nickname")} className={`${inputStyle} mt-0`} maxLength={20} placeholder="닉네임을 입력해 주세요" />
+                    <input {...inputProps("nickname")} maxLength={20} placeholder="닉네임을 입력해 주세요" />
                   ) : field === "talents" ? (
-                    <input {...inputProps("talents")} className={`${inputStyle} mt-0`} placeholder="예) 사진 촬영, 손뜨개" />
+                    <input {...inputProps("talents")} placeholder="예) 사진 촬영, 손뜨개" />
                   ) : (
-                    <input {...inputProps("keywords")} className={`${inputStyle} mt-0`} placeholder="예) 환경, 유기동물" />
+                    <input {...inputProps("keywords")} placeholder="예) 환경, 유기동물" />
                   )}
                 </label>
                 {tagField && (
@@ -234,9 +234,6 @@ export default function OnboardingView({
                     </div>
                   </>
                 )}
-                <p className="mt-5 break-keep text-sm font-normal text-wemo-muted">
-                  닉네임·자기소개·재능은 공개 프로필에 보여요. 연락처는 적지 마세요.
-                </p>
               </div>
             )}
           </fieldset>
