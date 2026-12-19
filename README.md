@@ -40,8 +40,8 @@ USE_MOCK_DATA=true
 | 확인할 화면 | 시작 예시 |
 | --- | --- |
 | 시작과 탐색 | 첫 방문, 동네 설정, 성수동 봉사팟, 비로그인 둘러보기, 전체 봉사팟 40건, 검색 결과 없음, 정원 마감 |
-| 신청과 지갑 | 잔액 부족 → 15,000P 충전 → 신청 계속하기 → 신청 후 내역 확인 |
-| 팟 만들기 | 인증 전 개인팟, 등록 잔액 부족, 개인팟·기관팟 작성, AI 초안 완성 → 등록 → 내가 만든 팟 확인 |
+| 신청과 지갑 | 잔액 부족 → 15,000P 충전 → 신청 계속하기 → 신청 후 내역 확인, ‘신청 완료’에서 토스트만 재현 |
+| 팟 만들기 | 인증 전 개인팟, 등록 잔액 부족 → 작성 중 충전 → 작성 화면 자동 복귀, 개인팟·기관팟 작성, AI 초안 완성 → 등록 → 내가 만든 팟 확인 |
 | 내 팟 확인하기 | 내 동네 홈 → 내 팟 확인하기 → 내 신청 내역과 내가 만든 팟 각 3건, 두 탭의 빈 상태는 별도 예시 |
 | 활동과 후기 | 팟 방, 출석 관리, 내 출석, 후기 작성·완료 |
 | 정산과 기부 | 봉사 완료 · 산타 선물 체험, 개인팟 반환, 기관팟 물품 선택과 기부, 증빙 4종 미리보기·다운로드 |
@@ -56,7 +56,7 @@ USE_MOCK_DATA=true
 
 - **성수동으로 설정하기**를 누르면 위치 권한을 요청하지 않고 성수동을 선택합니다. 추천 동네는 성수동·송정동·화양동·자양동이며 다른 동네도 직접 입력할 수 있습니다.
 
-- [홈](http://localhost:3000)은 첫 방문에 [크리스마스 소개](./src/app/WelcomeView.tsx)를 표시합니다. ‘산타 봉사팟 보러 가기’는 공개 목록, 상단 ‘선물 체험하기’는 예시 기관팟으로 연결됩니다. 맨 아래의 카카오 버튼은 별도 인증 없이 [온보딩](http://localhost:3000/onboarding)으로 이동합니다.
+- [홈](http://localhost:3000)은 첫 방문에 [크리스마스 소개](./src/app/WelcomeView.tsx)를 표시합니다. 상단과 하단의 ‘카카오로 시작하기’는 별도 인증 없이 [온보딩](http://localhost:3000/onboarding)으로 이동합니다. 오른쪽 위 ‘선물 체험하기’는 로그인 없이 예시 기관팟에서 시작합니다.
 - 기존 사용자는 동네 홈으로 바로 진입합니다. 상단 WEMO 글자를 누르면 세션을 유지한 채 [서비스 소개](http://localhost:3000/about)를 다시 볼 수 있습니다.
 - [useOnboarding](./src/hooks/useOnboarding.ts)이 `step`과 `form`, `busy`, `error`를 관리합니다. View에서는 `onChange`, `onBack`, `onNext`, `onSubmit(false)`(완료), `onSubmit(true)`(동네만 저장)를 유지하세요.
 - 동네를 비워 두고 다음을 눌러 오류를 확인합니다. 프로필 단계에서 재능을 21자로 입력하면 입력을 유지하며 오류가 표시됩니다. 두 번 눌러도 저장 중에는 재제출되지 않습니다. 완료하거나 건너뛴 뒤 홈을 새로고침하면 동네와 닉네임이 복원됩니다. 상세에서 시작한 경우 `/onboarding?podId=…`로 이동한 뒤 저장하면 해당 팟 상세로 돌아갑니다.
@@ -64,11 +64,11 @@ USE_MOCK_DATA=true
 
 ## S2·S3 프론트 인계
 
-- S2는 홈에서 ‘산타 봉사팟 보러 가기’를 누르거나 [전체 동네](http://localhost:3000/pods?region=)로 들어갑니다. 온보딩을 마치면 홈에서 내 동네부터 보여 줍니다. 검색으로 프로필이 바뀌지는 않습니다.
+- S2 [전체 동네](http://localhost:3000/pods?region=)는 직접 접속할 때 비로그인 상태에서도 볼 수 있습니다. 온보딩을 마치면 홈에서 내 동네부터 보여 줍니다. 검색으로 프로필이 바뀌지는 않습니다.
 - 로그인한 홈 상단에서 잔액을 누르면 지갑, 톱니바퀴를 누르면 설정으로 이동합니다. **내 팟 확인하기**는 [내 신청 내역](http://localhost:3000/applications) 탭을 열고, [내가 만든 팟](http://localhost:3000/my-pods) 탭으로 전환할 수 있습니다. 비로그인 상태라면 동네를 설정한 뒤 선택했던 탭으로 돌아옵니다.
 - [내 팟 상단과 탭](./src/components/PodHistoryView.tsx)과 [내역 카드](./src/components/PodHistoryCard.tsx)는 두 화면이 공유합니다. 카드에서 상세를 열고 상단 화살표를 눌러 원래 탭으로 복귀하는지, 신청 취소 후 홈 잔액이 바뀌는지 확인하세요.
 - [PodListView.tsx](./src/app/pods/PodListView.tsx)는 `regionInput`, `onRegionChange`, `onSearch`, `onAllRegions`, `onFilter`, `onMore`, `onRetry`와 `detailHref`를 유지하세요. 성수동에서 기관팟과 개인팟을 전환하고, 없는 동네를 검색해 빈 상태를 확인하세요. 전체 동네는 6개씩 읽습니다. 로딩과 재시도 시 이전 페이지를 유지합니다.
-- S3는 카드에서 `/pods/[podId]`로 이동합니다. [PodDetailView.tsx](./src/app/pods/%5BpodId%5D/PodDetailView.tsx)는 `pod`, `loading`, `notFound`, `error`, `onRetry`, `backHref`, `backLabel`을 사용합니다. 신청 버튼은 `applicationLink`가 있을 때만 표시하고, 신청을 마치면 접수 결과와 `balance`를 보여 주세요. 목록으로 돌아오면 검색 조건이 유지됩니다. [잘못된 주소](http://localhost:3000/pods/not-found)와 조회 실패 안내를 구분하세요.
+- S3는 카드에서 `/pods/[podId]`로 이동합니다. [PodDetailView.tsx](./src/app/pods/%5BpodId%5D/PodDetailView.tsx)는 `pod`, `loading`, `notFound`, `error`, `onRetry`, `backHref`, `backLabel`을 사용합니다. 신청 버튼은 `applicationLink`가 있을 때만 표시하고, 모집 중 신청 직후 `showApplied`로 토스트를 띄웁니다. `onDismissApplied`로 닫으며 `balance`는 상단 지갑에 표시합니다. 목록으로 돌아오면 검색 조건이 유지됩니다. [잘못된 주소](http://localhost:3000/pods/not-found)와 조회 실패 안내를 구분하세요.
 - 두 화면 모두 [조회 API](./docs/API.md#b-팟-탐색)에 연결했습니다. 기존 시연용 8건에 [성수 인근 예시 32건](./src/lib/preview/nearby-pods.json)을 추가했습니다. 추천 동네마다 개인팟 4건과 기관팟 4건이 추가됐고, 운영에서는 마감이 지나면 목록에서 빠집니다. 실제 모임은 열리지 않습니다. 운영 신청·예치는 DB에 저장되므로 개인 계정의 기록과 구분해 테스트하세요.
 
 ## S4~S6 프론트 인계
@@ -86,7 +86,7 @@ USE_MOCK_DATA=true
 
 1. 온보딩을 마치고 내 신청 내역의 빈 상태를 확인하세요. 연령 제한이 없는 모집 중 팟에서 신청을 시작하고 S4에 제공된 가상 정보로 인증합니다.
 2. S6에서 부족분을 확인하고 S5로 이동합니다. 0원은 제출되지 않아야 합니다. 부족분을 모의 충전하면 ‘신청 계속하기’가 표시됩니다. 환불 요청은 기록만 남고 잔액을 바꾸지 않습니다.
-3. S6에서 보증금을 맡기고 신청합니다. 두 번 눌러도 신청은 한 건입니다. 상세의 ‘신청 완료 · 성사 대기’와 잔액, 내 신청 내역의 ‘예치 중’을 확인하세요.
+3. S6에서 보증금을 맡기고 신청합니다. 두 번 눌러도 신청은 한 건입니다. 상세의 ‘신청 완료 · 성사 대기’ 토스트가 4초 뒤 사라지고 새로고침해도 다시 뜨지 않는지 확인하세요. 상단 지갑의 잔액과 내 신청 내역의 ‘예치 중’도 확인하세요.
 4. 마감 후 해당 팟의 예치자나 모집자가 지갑·내 정보·내 신청·내가 만든 팟 중 하나를 조회하면 DB가 성사를 판정합니다. 미달이면 내 신청에 모집 취소와 반환 완료가 표시됩니다. 성사된 팟은 ‘팟 방 들어가기’로 이어집니다.
 
 ## S7~S9 프론트 인계
@@ -131,7 +131,7 @@ USE_MOCK_DATA=true
 | 경로 | 디자인 파일 | 유지할 동작 |
 | --- | --- | --- |
 | `/pods/new` | [PodCreateView](./src/app/pods/new/PodCreateView.tsx) | [작성 훅](./src/hooks/usePodCreate.ts)의 `form`, `onChange`, `onGenerate`, `onSubmit`을 연결합니다. AI는 제목과 소개만 채웁니다. 보완 질문, 생성 실패 때의 수동 입력, 이전 글 복원, 기관 승인 여부, 마감 안내와 예치액을 유지하세요. |
-| `/verify?intent=create` · `/wallet?intent=create` | [VerifyView](./src/app/verify/VerifyView.tsx) · [WalletView](./src/app/wallet/WalletView.tsx) | 작성한 탭에서 인증·충전 후 작성 화면으로 돌아갑니다. 충전만으로 등록하지 않습니다. |
+| `/verify?intent=create` · `/wallet?intent=create` | [VerifyView](./src/app/verify/VerifyView.tsx) · [WalletView](./src/app/wallet/WalletView.tsx) | 같은 탭에서 충전에 성공하면 즉시 작성 화면으로 돌아갑니다. 작성 내용과 갱신된 잔액을 확인하세요. 일부만 충전해도 복귀하며 등록은 직접 누릅니다. |
 | `/my-pods` | [ManagedPodsView](./src/app/my-pods/ManagedPodsView.tsx) | [내가 만든 팟](http://localhost:3000/my-pods)에서 개인 모집자 예치 또는 기관 면제, 상태, 상세 링크와 `onMore`를 유지합니다. 참여자로 신청한 내역은 `/applications`에서 봅니다. |
 
 1. **초안** · “크리스마스에 4명”으로 질문을 확인하고 “성수동 공원 플로깅, 4명, 2시간”으로 제목과 소개를 생성합니다. AI 글을 고치거나 직접 작성합니다.
