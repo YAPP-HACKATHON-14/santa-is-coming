@@ -1,0 +1,80 @@
+{
+  "list": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": "pod-01",
+          "title": "성탄 선물 꾸러미 포장하기",
+          "organizerType": "ORGANIZATION",
+          "neighborhood": "성수동",
+          "startsAt": "2026-12-24T14:00:00+09:00",
+          "remainingSeats": 1,
+          "hasApplied": false
+        },
+        {
+          "id": "pod-02",
+          "title": "이웃에게 전할 손편지 쓰기",
+          "organizerType": "INDIVIDUAL",
+          "neighborhood": "서울숲길",
+          "startsAt": "2026-12-25T10:00:00+09:00",
+          "remainingSeats": 0,
+          "hasApplied": false
+        }
+      ]
+    }
+  },
+  "empty": {
+    "status": 200,
+    "body": { "data": [] }
+  },
+  "unavailable": {
+    "status": 503,
+    "body": {
+      "error": {
+        "code": "UNAVAILABLE",
+        "message": "잠시 후 다시 시도해 주세요."
+      }
+    }
+  },
+  "applied": {
+    "status": 201,
+    "body": {
+      "data": { "id": "pod-01", "remainingSeats": 0, "hasApplied": true }
+    }
+  },
+  "full": {
+    "status": 409,
+    "body": {
+      "error": {
+        "code": "POD_FULL",
+        "message": "방금 마지막 자리가 찼어요. 다른 팟을 찾아보세요."
+      }
+    }
+  },
+  "listAfterFull": {
+    "status": 200,
+    "body": {
+      "data": [
+        {
+          "id": "pod-01",
+          "title": "성탄 선물 꾸러미 포장하기",
+          "organizerType": "ORGANIZATION",
+          "neighborhood": "성수동",
+          "startsAt": "2026-12-24T14:00:00+09:00",
+          "remainingSeats": 0,
+          "hasApplied": false
+        },
+        {
+          "id": "pod-02",
+          "title": "이웃에게 전할 손편지 쓰기",
+          "organizerType": "INDIVIDUAL",
+          "neighborhood": "서울숲길",
+          "startsAt": "2026-12-25T10:00:00+09:00",
+          "remainingSeats": 0,
+          "hasApplied": false
+        }
+      ]
+    }
+  }
+}
