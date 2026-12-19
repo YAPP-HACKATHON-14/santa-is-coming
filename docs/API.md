@@ -1,50 +1,468 @@
-# 위모 API · 화면과 서버 맞추기
+# 위모 API 명세서
 
-**상태 확인 API 두 개만 운영 중이다.** 아래 화면 번호는 [개발 명세](../SPEC.md), 완료 조건은 [PRD](../PRD.md)를 따른다. 서비스 API의 경로와 필드는 팀 합의 전까지 제안으로 취급한다.
+[제품 요구사항](../PRD.md) · [화면과 상태 전이](../SPEC.md) · [미확정 사항](#미확정-사항) · [가상 응답 실행](#가상-응답-실행)
+
+> **현재 호출 가능한 API는 상태 확인 2개뿐이다.** 아래 서비스 API 36개는 S1~S16을 개발하기 위한 **초안 · 미구현**이다. 메서드·경로·타입·상태 코드는 제안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
+
+## 화면별 찾기
+
+| 화면 | 계약 | 주로 확인할 내용 |
+| --- | --- | --- |
+| S1 · S16 | [A 온보딩과 프로필](#a-온보딩과-프로필) | 사용자별 저장, 내 정보와 공개 프로필 |
+| S2 · S3 | [B 팟 탐색](#b-팟-탐색) | 필터, 상세, 지원 가능 여부 |
+| S12 | [C 팟 생성](#c-팟-생성) | AI 초안과 직접 등록, 개인과 기관의 차이 |
+| S3 · S4 · S5 · S6 | [D 지원과 포인트](#d-지원과-포인트) | 모의 본인인증, 충전·환불 신청, 예치·취소 |
+| S7 · S8 | [E 팟 방과 출석](#e-팟-방과-출석) | 명단, 채팅, 출석 제출과 정정 |
+| S9 · S10 | [F 후기와 정산](#f-후기와-정산) | 반환, 물품 기부 견적과 확정 |
+| S11 · S15 | [G 이력과 증빙](#g-이력과-증빙) | 거래 내역, 모의 증빙 열람·다운로드 |
+| S13 · S14 | [H 기관과 위시리스트](#h-기관과-위시리스트) | 이메일 확인, 운영자 승인, 물품 선택 |
+| S3 · S7 · S8 | [I 시간에 따른 처리](#i-시간에-따른-처리) | 모집 마감, 봉사일 경과, 출석 기한 |
 
 ## 운영 중
 
-| 메서드와 경로 | 입력 | 성공 | 실패 |
-| --- | --- | --- | --- |
-| [GET /api/health](https://wimo-yapp14.vercel.app/api/health) | 없음 | 200 `{"status":"ok"}` | DB를 호출하지 않음 |
-| [GET /api/health/db](https://wimo-yapp14.vercel.app/api/health/db) | 없음 | 200 `{"status":"ok"}` | 503 `{"status":"unavailable"}` |
+운영 주소는 [위모](https://wimo-yapp14.vercel.app), 로컬은 `http://localhost:3000`이다. 두 경로 모두 공개 GET이며 입력이 없다. 아래 응답 원문을 그대로 사용한다.
 
-홈 개발에는 환경 변수가 필요 없다. 첫 경로가 정상이고 두 번째만 503이면 [서버의 Supabase 설정](../README.md#supabase-연결)과 연결을 확인한다.
-
-## 화면별 연동 계획 · 구현 전
-
-| 화면 | 프론트에서 할 일 | 서버에서 확인하거나 처리할 일 |
+| 메서드와 경로 | 성공 | 실패 |
 | --- | --- | --- |
-| S1 진입 | 카카오 버튼으로 동네 선택 화면을 연다. | 요청 없음. 실제 카카오 연동은 생략한다. |
-| S1 저장 · S16 조회 | 동네와 선택한 프로필을 보낸다. 선택 정보를 건너뛰어도 동네는 보낸다. 저장 성공 후 홈으로 이동한다. | 사용자별로 저장한다. `POST /api/onboarding`과 본인 조회용 `GET /api/me`는 후보다. |
-| S2~S3 탐색 | 모집 주체와 신청 인원·최소 인원을 표시한다. 조건과 제한 사유를 읽을 수 있게 한다. | 모집 상태와 내 신청 여부를 구분한다. 마감 시점에 최소 인원을 판정한다. |
-| S3~S6 지원 | 모의 본인인증과 잔액 확인을 거쳐 신청 결과를 표시한다. 요청 중 재클릭을 막는다. | 인증된 사용자와 팟의 조건·마감·중복·잔액을 검증한다. 신청과 예치를 함께 반영한다. |
-| S7~S8 팟 운영 | 팟 방과 출석 화면을 구분한다. | 해당 팟의 참여·관리 권한을 확인한다. 마감·취소·출석 기한에 따른 처리는 중복 실행을 막는다. |
-| S9~S11 후기·정산 | 출석 결과와 모집 주체에 맞춰 반환·기부 선택지를 표시한다. | 본인 출석과 정산 상태를 검증한다. 기관팟의 물품 합계와 수수료는 서버에서 계산한다. |
-| S12 AI 초안 | 기존 폼에서 키워드나 문장을 보내고 제목·소개만 채운다. 실패해도 작성 중인 입력을 보존한다. | 개인·기관 공통 생성 API 하나로 OpenAI를 호출한다. 경로·필드·모델은 미정이다. 초안 생성은 게시나 예치를 수행하지 않는다. |
-| S12 등록 · S13~S14 기관 | 모집자가 검토한 뒤 직접 제출한다. 기관 승인 상태에 따라 입력 항목을 바꾼다. | 개인은 예치 전 모의 본인인증 여부를 확인한다. 기관 소속과 운영자 승인을 확인하고 기관 전용 항목과 모집자 예치 면제는 승인 기관에만 허용한다. |
-| S15~S16 이력·프로필 | 본인 이력과 다른 사람에게 보이는 프로필을 구분한다. | 개인별 내역·증빙은 소유자에게만 제공한다. 공개 프로필에서는 비공개 정보를 제외한다. |
+| [`GET /api/health`](https://wimo-yapp14.vercel.app/api/health) | 200 `{"status":"ok"}` | DB를 호출하지 않는다. |
+| [`GET /api/health/db`](https://wimo-yapp14.vercel.app/api/health/db) | 200 `{"status":"ok"}` | 설정 누락·연결 실패 시 503 `{"status":"unavailable"}` |
 
-**S1 사용자 식별 제안** · 완료 시 기존 세션을 검증하고 세션이 없을 때만 Supabase 익명 인증을 진행한다. 프로필 저장만 실패하면 발급된 세션을 유지해 같은 사용자로 재시도한다. 프론트가 보낸 사용자 ID로 소유자를 정하지 않는다. 첫 지원이나 충전 때의 S4 모의 본인인증은 별도다.
+첫 경로가 정상이고 두 번째만 실패하면 [서버의 Supabase 설정](../README.md#supabase-연결)을 확인한다. 화면 작업과 가상 응답에는 DB가 필요 없다.
 
-## S2~S3 가상 응답 · 최대 정원을 둘 경우
+## 공통 계약 초안
 
-[기존 예시 6개](./examples/pods.json)는 최대 정원이 있고 지원 조건을 충족한 상태에서 마지막 자리를 신청하는 화면 테스트용이다. **최대 정원은 미확정**이다. `remainingSeats`에서 최소 모집 인원이나 성사 여부를 추론하지 않는다. 예시에 없는 신청 인원·최소 인원·마감 시각·연령 조건은 실제 연동 전에 필드와 예시를 합의한다.
+- **입력** · 같은 출처의 상대 경로를 사용한다. `{podId}` 같은 경로 변수는 필수 문자열이다. 표의 `query`는 URL 쿼리, 그 외 입력은 `Content-Type: application/json` 본문이다. `—`는 추가 입력이 없다는 뜻이다. 미지정 필드나 권한·잔액·단가를 임의로 보낸 요청은 거절한다.
+- **출력** · 표의 성공 칸은 HTTP 상태와 `data` 타입이다. 성공은 `{"data": ...}`, 실패는 `{"error":{"code":"...","message":"..."}}`다. 빈 목록은 200과 `data: []`다. 상태 확인과 파일 다운로드는 각각 표에 적은 형식을 쓴다.
+- **타입** · 아래 TypeScript 블록을 한 모듈로 읽는다. `?`만 생략 가능하고 `null`은 명시한 곳에서만 허용한다. ID는 해석하지 않는 문자열이다. 시각은 오프셋 포함 ISO 8601, 생년월일은 `YYYY-MM-DD`다. 날짜 판정과 표시는 한국 시간 기준이다. 인원·수량·원·포인트는 정수다.
+- **권한** · 공개 조회와 최초 `POST /api/onboarding`을 제외하면 검증된 개별 세션이 필요하다. ‘본인’은 세션 소유자, ‘담당’은 해당 팟의 개인 방장 또는 기관 담당자, ‘기관’은 승인 기관 소속, ‘운영자’는 서버가 확인한 운영 권한이다. 세션과 DB에서 요청자와 역할을 확인한다. 개인화 응답은 공유 캐시에 저장하지 않는다. [보안 기준](../AGENTS.md)을 적용한다.
+- **재시도** · `★` 요청에는 동작마다 새 `Idempotency-Key` 헤더를 보낸다. 통신 재시도는 키를 유지하고, 충전 후 다시 신청하는 등 새 행동에는 새 키를 쓴다. 요청자와 권한을 재검증한 뒤 같은 사용자·메서드·경로·키와 같은 입력이면 완료된 결과를 다시 준다. 다른 입력이면 409 `KEY_REUSED`, 처리 중이면 409 `IN_PROGRESS`다. 처리 중에는 같은 키로 재시도한다. 새 키로 다시 보내도 유효 신청과 정산은 중복되지 않아야 한다.
+- **목록** · `PageQuery`를 받는 목록은 `cursor` 생략 시 첫 페이지, `limit`은 기본 20, 범위 1~50을 제안한다. 응답은 `data` 배열 옆에 `nextCursor`를 둔다. 끝이면 `null`이다. 목록을 다시 시작하거나 필터를 바꾸면 커서를 버린다.
 
-| 요청 후보 | 입력 제안 | 응답 예시 키 | 화면에서 확인할 점 |
-| --- | --- | --- | --- |
-| `GET /api/pods` | 쿼리 없음 | `list` · 200 | 기관과 개인 배지를 각각 표시한다. |
-| 같은 요청 | 동일 | `empty` · 200 | 결과가 없음을 알린다. |
-| 같은 요청 | 동일 | `unavailable` · 503 | 다시 시도할 수 있게 한다. |
-| `POST /api/pods/{podId}/applications` | 경로에 팟 ID, 본문 없음. 신청자는 서버에서 확인 | `applied` · 201 | 내 신청이 접수됐다. 팟 성사는 마감 시 따로 판정한다. |
-| 같은 요청 | 동일 | `full` · 409 | 다른 사람이 마지막 자리를 차지했다. 성공 표시를 하지 않고 목록을 다시 조회한다. |
-| `GET /api/pods` 재조회 | 쿼리 없음 | `listAfterFull` · 200 | 첫 번째 팟은 0석이고 내 신청 내역은 없다. |
+```typescript
+type Id = string
+type Instant = string
+type Points = number
+type PageQuery = { cursor?: string; limit?: number }
+type Page<T> = { data: T[]; nextCursor: string | null }
+type Failure = { error: { code: string; message: string; field?: string; shortfallPoints?: Points } }
+type Organizer = "INDIVIDUAL" | "ORGANIZATION"
+type OrgStatus = "NONE" | "EMAIL_VERIFIED" | "APPROVED"
+type Person = { id: Id; nickname: string; profileImageUrl: string | null }
+```
 
-예시의 `status`는 HTTP 상태, `body`는 전송할 JSON이다. 실제 응답에서 `response.status`와 `await response.json()`에 각각 대응한다. 서비스 응답은 성공 시 `{ data }`, 실패 시 `{ error: { code, message } }`를 제안한다. 기존 상태 확인 경로는 표의 형식을 유지한다.
+**공통 오류** · 각 표에는 해당 동작의 주요 추가 오류를 적었다. 화면 분기는 `code`를 사용하고 `message`는 안내용으로만 쓴다.
 
-### 프론트에서 시작하기
+| HTTP | 코드 | 화면 처리 |
+| --- | --- | --- |
+| 400 / 422 | `BAD_REQUEST` / `INVALID_FIELD` | JSON 형식 또는 값 오류. `field`가 있으면 해당 입력에 표시한다. |
+| 401 / 403 | `UNAUTHENTICATED` / `FORBIDDEN` | 세션 확인 또는 접근 차단. 보호된 쓰기 요청에서 새 사용자를 자동 생성하지 않는다. |
+| 404 / 409 | `NOT_FOUND` / `INVALID_STATE` | 대상을 찾을 수 없거나 상태가 바뀌었다. 상세를 다시 조회한다. |
+| 429 / 503 | `RATE_LIMITED` / `UNAVAILABLE` | 기존 입력을 유지하고 재시도 방법을 안내한다. 운영 실패를 예시로 대체하지 않는다. |
 
-`src/app/page.tsx` 기준으로 아래처럼 개발용 응답을 만들 수 있다. `list`를 `empty`나 `unavailable`로 바꾸면 빈 목록과 장애를 재현할 수 있다. 두 번째 인자는 지연 시간(ms)이다.
+## A 온보딩과 프로필
+
+**S1 · S16** 카카오 버튼은 요청 없이 동네 선택으로 이동한다. 프로필을 건너뛰어도 동네는 전송한다. **TBD T1**은 사용자 식별과 사진 전달 방식이다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `POST /api/onboarding` | 최초 진입 또는 본인 | `Onboarding` | 200 `Me` | 422 `INVALID_FIELD`, 503 `SESSION_UNAVAILABLE` |
+| `GET /api/me` | 본인 | — | 200 `Me` | 404 `PROFILE_INCOMPLETE` |
+| `GET /api/profiles/{profileId}` | 공개 | — | 200 `PublicProfile` | 404 `NOT_FOUND` |
+
+```typescript
+type Onboarding = {
+  region: string
+  nickname?: string
+  keywords?: string[]
+  talents?: string[]
+  bio?: string
+  profileImageUrl?: string
+}
+type Me = Person & {
+  region: string; keywords: string[]; talents: string[]; bio: string
+  identityVerified: boolean; pointBalance: Points; orgStatus: OrgStatus
+  organization: { id: Id; name: string; neighborhood: string; address: string } | null
+}
+type ProfilePod = { id: Id; title: string; startsAt: Instant }
+type PublicProfile = Person & {
+  organizerType: Organizer; bio: string; talents: string[]
+  activePods: ProfilePod[]; completedPods: ProfilePod[]; receivedReviews: Review[]
+}
+```
+
+- 최초 저장은 공백이 아닌 `region`만 필수다. 닉네임은 자동 생성할 수 있다. 누락된 목록은 `[]`, 소개는 빈 문자열, 사진은 `null`이다. 사진은 허용된 이미지 URL만 받는 안이다. 업로드 경로는 미정이다.
+- **세션 제안** · 완료 시 기존 쿠키를 검증한다. 세션이 없는 최초 요청에만 Supabase 익명 인증을 진행한다. 만료된 세션을 갱신하지 못했거나 검증에 실패하면 401을 반환한다. 인증은 성공하고 저장만 실패하면 발급한 쿠키를 응답에 유지해 같은 사용자로 재시도한다. 중복 클릭을 막고 재전송 시 생략한 필드나 잔액·권한을 초기화하지 않는다. 재방문 시 `GET /api/me`로 복구한다. S4 모의 본인인증은 별개다.
+- `profileId`는 팟의 `organizer.id` 또는 공개 사용자 ID다. 공개 프로필은 승인 기관 또는 개인의 공개 활동과 받은 후기만 제공한다. 비공개 신청·출석 상세, 생년월일, 포인트와 기관 이메일은 제외한다.
+
+**S1 최소 요청 → 200 응답 예시**
+
+```json
+{"region":"성수동"}
+```
+
+```json
+{
+  "data": {
+    "id": "user-01", "nickname": "겨울이웃", "region": "성수동",
+    "keywords": [], "talents": [], "bio": "", "profileImageUrl": null,
+    "identityVerified": false, "pointBalance": 0, "orgStatus": "NONE", "organization": null
+  }
+}
+```
+
+## B 팟 탐색
+
+**S2 · S3** 목록은 카드에 필요한 값, 상세는 지원 조건과 나의 다음 행동까지 반환한다. **TBD P1·P3·T2**가 영향을 준다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `GET /api/pods` | 공개 | query `PodQuery` | 200 `PodCard[]` + 커서 | 422 `INVALID_FIELD` |
+| `GET /api/pods/{podId}` | 공개 | — | 200 `PodDetail` | 404 `NOT_FOUND` |
+| `GET /api/me/pods` | 본인 | query `PageQuery & { status?: PodState }` | 200 `ManagedPod[]` + 커서 | 422 `INVALID_FIELD` |
+
+```typescript
+type PodState = "RECRUITING" | "CONFIRMED" | "CANCELLED" | "AWAITING_ATTENDANCE" | "ATTENDANCE_CONFIRMED"
+type PodQuery = PageQuery & { region?: string; organizerType?: Organizer; status?: PodState }
+type AgeLimit =
+  | { type: "NONE" }
+  | { type: "ADULT_ONLY"; reason: string }
+  | { type: "RANGE"; min: number; max: number; reason: string }
+type PodCard = ProfilePod & {
+  organizerType: Organizer; neighborhood: string; status: PodState
+  applicantCount: number; minParticipants: number; remainingSeats: number | null
+  recruitDeadline: Instant; hasApplied: boolean
+}
+type Eligibility = "AVAILABLE" | "LOGIN_REQUIRED" | "NEEDS_VERIFICATION" | "AGE_RESTRICTED"
+  | "ALREADY_APPLIED" | "CLOSED" | "FULL" | "ORGANIZER"
+type PodDetail = PodCard & {
+  description: string; organizer: Person; place: string; ageLimit: AgeLimit
+  maxParticipants: number | null; eligibility: Eligibility; eligibilityReason: string | null
+  depositPoints: Points; myApplicationId: Id | null; canManageAttendance: boolean
+  targetInfo: string | null; safetyNotice: string | null; wishlistEnabled: boolean
+}
+type ManagedPod = { pod: PodCard; deposit: Deposit | null; canManageAttendance: boolean }
+```
+
+- 예를 들어 `GET /api/pods?region=성수동&organizerType=ORGANIZATION`은 성수동 기관팟만 조회한다. 동네를 생략하면 내 지역, 비로그인은 전체 지역이다. 상태를 생략하면 모집 중인 팟을 봉사 시작 시각과 ID 순으로 정렬한다.
+- `applicantCount`는 유효 신청 수다. `minParticipants`는 모집 마감일에 쓰는 기준이다. 상한을 두지 않으면 `maxParticipants`와 `remainingSeats`는 `null`이다. 상한이 있을 때만 잔여석과 `FULL`을 쓴다. 최소 인원 도달은 모집 종료를 뜻하지 않는다.
+- 비로그인은 `hasApplied=false`, `myApplicationId=null`, `canManageAttendance=false`다. 개인화 값은 요청마다 판정한다. 지원 불가 사유는 개인 나이를 노출하지 않는다. 미인증자는 `NEEDS_VERIFICATION`, 인증 후 미충족은 `AGE_RESTRICTED`로 구분하는 안이다. 잔액은 D에서 확인한다.
+- 유효한 내 신청이 있으면 `hasApplied=true`와 `ALREADY_APPLIED`를 정원·마감 안내보다 우선해 표시한다. 팟 자체의 성사·취소 상태는 따로 보여 준다.
+- `GET /api/me/pods`는 내가 모집하거나 담당하는 팟을 모든 상태에서 최신 생성순으로 찾는다. S8으로 다시 들어갈 때 사용한다. 모집자 예치가 면제된 기관은 `deposit=null`이다. 담당 팟이 없으면 빈 배열이다.
+
+## C 팟 생성
+
+**S12** 개인과 기관이 같은 입력창과 생성 버튼을 쓴다. AI는 선택 사항이다. 서버에서 개인·기관 모두 `gpt-6-luna`를 사용하기로 했다. **TBD P1·P7·T2·T3·T4**를 확인한다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `POST /api/pods/draft` | 본인 | `DraftInput` | 200 `Draft` | 422 `NEEDS_INPUT`, 422 `DRAFT_REFUSED`, 502 `DRAFT_INVALID`, 503 `AI_UNAVAILABLE`, 504 `AI_TIMEOUT` |
+| `POST /api/pods` ★ | 본인 | `CreatePod` | 201 `CreatedPod` | 403 `ORG_NOT_APPROVED`, 409 `DEADLINE_PASSED`, 422 `INVALID_FIELD`, D의 인증·잔액 오류 |
+
+```typescript
+type DraftInput = { brief: string; minParticipants?: number; targetInfo?: string; safetyNotice?: string }
+type Draft = { title: string; description: string }
+type CreatePod = Draft & {
+  startsAt: Instant; minParticipants: number; maxParticipants?: number; ageLimit?: AgeLimit
+} & (
+  | { organizerType: "INDIVIDUAL"; neighborhood: string; place: string }
+  | { organizerType: "ORGANIZATION"; targetInfo: string; safetyNotice: string; wishlistEnabled: boolean }
+)
+type CreatedPod = { pod: PodDetail; deposit: Deposit | null; pointBalance: Points }
+```
+
+1. **초안** · `brief`에 키워드 또는 문장을 받는다. 활동이 명확하면 조건을 유지하고, 막연하면 한 가지 활동을 구체화한다. 서버가 검증한 모집 주체와 필요한 입력만 OpenAI에 전달한다. 기관 전용 정보는 승인 기관만 사용한다. 수혜자 개인정보·개인 연락처·상세 주소는 보내지 않는다.
+2. **검토** · 성공하면 기존 제목·소개만 채운다. 기관의 안전 안내 원문과 날짜·장소·인원은 유지한다. 입력 보완은 질문 하나를 보여 준다. 거절·불완전한 출력·장애·시간 초과에는 작성 중인 내용을 보존하고 직접 입력과 재시도를 허용한다. 초안으로 팟을 게시하거나 보증금을 예치하지 않는다.
+3. **등록** · 모집자가 직접 제출한다. 봉사일은 하루, 최소 인원은 1 이상이다. 상한을 사용하면 최소 인원 이상이어야 한다. 연령 제한 생략 시 `NONE`, 제한을 두면 사유 필수, 범위는 `min ≤ max`다. 마감일은 서버가 계산한다.
+4. **주체 확인** · 개인은 직접 장소를 입력하고 S4 확인 후 모집자 예치와 등록을 함께 처리한다. 기관은 승인·소속을 확인하고 기관 위치를 사용한다. 대상 유형·가구 수 등은 `targetInfo`에 넣는다. 기관이 모집하면 예치가 면제돼 `deposit=null`이다. 요청의 `organizerType`만으로 기관 권한을 주지 않는다.
+
+**초안 요청 → 200 응답 예시**
+
+```json
+{"brief":"성수동, 플로깅, 4명, 2시간","minParticipants":4}
+```
+
+```json
+{"data":{"title":"성수동에서 네 명이 함께하는 플로깅","description":"두 시간 동안 성수동을 걸으며 길가의 쓰레기를 주워요. 네 명이 한 조로 움직여요."}}
+```
+
+**별도 사례** · 활동을 정하기에 입력이 부족하면 422로 질문 하나를 보낸다.
+
+```json
+{"error":{"code":"NEEDS_INPUT","message":"봉사에 쓸 수 있는 시간이나 해 보고 싶은 활동을 하나 알려 주실래요?"}}
+```
+
+**등록 요청 예시** · 사용자가 검토한 개인팟과 승인된 기관팟이다. 두 경우 모두 별도 등록 요청을 보낸다.
+
+```json
+{
+  "organizerType":"INDIVIDUAL","title":"성수동 플로깅","description":"네 명이 두 시간 동안 동네를 청소해요.",
+  "startsAt":"2026-12-26T10:00:00+09:00","minParticipants":4,"neighborhood":"성수동","place":"공원 입구"
+}
+```
+
+```json
+{
+  "organizerType":"ORGANIZATION","title":"겨울 선물 포장","description":"이웃에게 전달할 선물 꾸러미를 만들어요.",
+  "startsAt":"2026-12-26T14:00:00+09:00","minParticipants":3,
+  "targetInfo":"동네 어르신 10가구","safetyNotice":"실내 활동, 사진 촬영 금지","wishlistEnabled":true
+}
+```
+
+## D 지원과 포인트
+
+**S3 · S4 · S5 · S6** 본인인증과 결제는 모의다. 카카오 진입이나 세션 생성으로 본인인증을 완료 처리하지 않는다. **TBD P1·P2·P3·P7·T3**을 확인한다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `POST /api/me/identity` ★ | 본인 | `MockIdentity` | 200 `{ identityVerified: true }` | 409 `ALREADY_VERIFIED`, 422 `INVALID_FIELD` |
+| `GET /api/me/wallet` | 본인 | — | 200 `Wallet` | 404 `PROFILE_INCOMPLETE` |
+| `POST /api/me/charges` ★ | 본인 | `{ amountWon: number }` | 201 `WalletChange` | 409 `NEEDS_VERIFICATION`, 422 `INVALID_FIELD` |
+| `POST /api/me/refund-requests` ★ | 본인 | `{ points: Points }` | 201 `RefundRequest` | 409 `INSUFFICIENT_POINTS`, 422 `INVALID_FIELD` |
+| `POST /api/pods/{podId}/applications` ★ | 본인 | — | 201 `Applied` | 403 `AGE_RESTRICTED`, 409 `ALREADY_APPLIED`, `POD_FULL`, `POD_CLOSED`, 인증·잔액 오류 |
+| `GET /api/me/applications` | 본인 | query `PageQuery` | 200 `Application[]` + 커서 | 422 `INVALID_FIELD` |
+| `DELETE /api/pods/{podId}/applications/{applicationId}` ★ | 본인 | — | 200 `CancelledApplication` | 409 `CANCELLATION_CLOSED`, `INVALID_STATE` · **TBD P2** |
+
+```typescript
+type MockIdentity = { name: string; birthDate: string }
+type Wallet = {
+  pointBalance: Points; heldPoints: Points; pointsPerWon: number
+  participantDepositPoints: Points; creatorDepositPoints: Points
+}
+type WalletChange = { ledgerId: Id; creditedPoints: Points; pointBalance: Points }
+type RefundRequest = { requestId: Id; status: "REQUESTED"; points: Points; createdAt: Instant }
+type DepositState = "HELD" | "RETURNABLE" | "RETURNED" | "DONATED" | "FORFEITED"
+type Deposit = { id: Id; podId: Id; role: "PARTICIPANT" | "CREATOR"; amount: Points; status: DepositState }
+type Applied = {
+  id: Id; applicationId: Id; depositId: Id; hasApplied: true; applicantCount: number
+  remainingSeats: number | null; pointBalance: Points
+}
+type Application = {
+  applicationId: Id; pod: PodCard; deposit: Deposit; createdAt: Instant
+  status: "APPLIED" | "CANCELLED"; canCancel: boolean
+}
+type CancelledApplication = {
+  applicationId: Id; status: "CANCELLED"; hasApplied: false; deposit: Deposit; pointBalance: Points
+}
+```
+
+**프론트에서 한 번의 신청을 처리하는 순서**
+
+1. S3에서 `eligibility`와 조건을 확인한다. 409 `NEEDS_VERIFICATION`이면 S4에서 가상 이름과 과거 생년월일로 한 번 인증한다. 원래 팟을 다시 조회하고 나이 조건을 통과해야 진행한다는 제안이다. 첫 충전·개인 모집도 필요하면 이 단계로 돌아온다.
+2. S5에서 사용 가능한 `pointBalance`와 이미 묶인 `heldPoints`를 구분한다. 충전·환불 신청 입력은 양수다. 충전은 서버 환산율을 적용하고 환불은 요청 기록만 남긴다. 예치금 반환은 F의 별도 동작이다.
+3. S6에서 서버가 준 예치액과 잔액, 몰수·환불 조건을 확인한다. 확인 버튼은 **참여자는 신청, 개인 모집자는 등록 API 하나만** 호출한다. 사용자 ID·예치액을 받지 않는다. 잔액 부족은 409 `INSUFFICIENT_POINTS`와 부족분을 반환한다. 충전 후 최신 조건으로 재확인한다.
+4. 서버는 마감·조건·중복·정원 적용 여부·잔액을 다시 검사하고 **신청 또는 등록, 예치, 잔액 변경, 이력**을 한 트랜잭션으로 처리한다. 실패하면 전부 되돌린다. 사용자별 팟당 유효 신청은 한 건이다.
+5. **201은 신청 접수**다. `Applied.id`는 기존 카드의 팟 ID이며 `applicationId`는 취소, `depositId`는 정산에 쓴다. 팟 성사는 마감 시 판정한다. 취소는 `canCancel`이 참인 본인 건만 요청하며 반환 처리는 P2에 따른다.
+
+**본문 없는 신청 → 201 또는 409 예시** · `POST /api/pods/pod-01/applications`에 요청 키를 붙인다. 아래는 최대 정원이 있는 가상 사례다.
+
+```json
+{
+  "data": {
+    "id":"pod-01","applicationId":"app-01","depositId":"dep-01",
+    "hasApplied":true,"applicantCount":4,"remainingSeats":0,"pointBalance":5000
+  }
+}
+```
+
+```json
+{"error":{"code":"INSUFFICIENT_POINTS","message":"10,000P가 부족해요.","shortfallPoints":10000}}
+```
+
+## E 팟 방과 출석
+
+**S7 · S8** 팟 방은 성사된 팟의 참여자와 담당자만 이용한다. 출석은 봉사 이후 해당 팟 담당자만 제출하고 정정한다. **TBD P6·P7·T5**를 확인한다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `GET /api/pods/{podId}/room` | 참여자·담당 | — | 200 `Room` | 409 `ROOM_CLOSED` |
+| `GET /api/pods/{podId}/messages` | 참여자·담당 | query `PageQuery` | 200 `ChatMessage[]` + 커서 | 409 `ROOM_CLOSED` |
+| `POST /api/pods/{podId}/messages` ★ | 참여자·담당 | `{ body: string }` | 201 `ChatMessage` | 409 `ROOM_CLOSED`, 422 `INVALID_FIELD` |
+| `GET /api/pods/{podId}/attendance/me` | 참여자 본인 | — | 200 `AttendanceResult` | 404 `NOT_FOUND` |
+| `GET /api/pods/{podId}/attendance` | 담당 | — | 200 `AttendanceSheet` | 409 `ATTENDANCE_NOT_OPEN` |
+| `PUT /api/pods/{podId}/attendance` ★ | 담당 | `AttendanceSubmit` | 200 `AttendanceSheet` | 409 `STALE_VERSION`, `ATTENDANCE_NOT_OPEN`, 422 `INVALID_ROSTER` |
+| `PATCH /api/pods/{podId}/attendance/{applicationId}` ★ | 담당 | `AttendanceCorrection` | 200 `AttendanceSheet` | 409 `STALE_VERSION`, `SETTLEMENT_CONFLICT` |
+
+```typescript
+type Room = { podId: Id; members: Person[] }
+type ChatMessage = { id: Id; author: Person; body: string; createdAt: Instant }
+type Presence = "ATTENDED" | "ABSENT"
+type AttendanceResult = { status: Presence | "PENDING"; auto: boolean; confirmedAt: Instant | null }
+type AttendanceSheet = {
+  version: number; dueAt: Instant; submittedAt: Instant | null
+  entries: (AttendanceResult & { applicationId: Id; nickname: string })[]
+}
+type AttendanceSubmit = { version: number; entries: { applicationId: Id; status: Presence }[] }
+type AttendanceCorrection = { version: number; status: Presence }
+```
+
+- `CONFIRMED` 상태에서만 방을 연다. 읽기와 쓰기 모두 팟 소속을 확인한다. 메시지는 공백만 허용하지 않으며 최신순으로 가져와 시간순으로 표시한다. 첫 페이지를 다시 읽을 때는 메시지 ID로 중복을 제거한다.
+- 참여자는 본인 결과만 본다. 미확인 시 `PENDING`, `auto=false`, `confirmedAt=null`이다. 담당자 명단에는 유효 신청자의 신청 ID·닉네임과 출석 정보만 담는다. 개인 모집자 본인 처리 방식은 P7에서 결정한다.
+- 첫 제출에는 유효 명단의 각 신청을 한 번씩 포함한다. 누락·중복·다른 팟의 신청이 섞이면 전체를 거절한다. 정정은 제출 후 한 건씩 처리한다. 제출·자동 처리·정정 때마다 버전을 올린다. 버전 충돌 시 명단을 다시 읽는다.
+- **TBD P6** · 정산 전 참석을 불참으로 정정하면 `RETURNABLE → FORFEITED`로 전환하고 기존 견적을 무효화하는 안이다. 정정과 반환·기부가 경합하면 먼저 반영된 상태를 기준으로 다시 검사한다. 출석·정산·이력은 함께 반영하며, 미합의 전이는 409 `SETTLEMENT_CONFLICT`로 중단한다.
+
+**첫 제출 예시** · 두 명이 참여한 별도 팟의 명단이다.
+
+```json
+{"version":1,"entries":[{"applicationId":"app-11","status":"ATTENDED"},{"applicationId":"app-12","status":"ABSENT"}]}
+```
+
+## F 후기와 정산
+
+**S9 · S10** 내 신청 또는 모집 내역의 `deposit.id`로 정산 화면을 복구한다. `GET /api/deposits/{depositId}`로 최신 상태와 가능한 동작을 확인한다. **TBD P4·P5·P6·P7·T3**을 확인한다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `POST /api/pods/{podId}/reviews` ★ | 참석자 | `{ body: string }` | 201 `Review` | 403 `NOT_ATTENDED`, 409 `ALREADY_REVIEWED` |
+| `GET /api/deposits/{depositId}` | 본인 | — | 200 `Settlement` | 404 `NOT_FOUND` |
+| `POST /api/deposits/{depositId}/return` ★ | 본인 | — | 200 `Settled` | 409 `NOT_RETURNABLE`, `ALREADY_SETTLED` |
+| `POST /api/deposits/{depositId}/donation-quotes` | 본인 | `{ items: Selection[] }` | 200 `Quote` | 403 `DONATION_DISABLED`, 422 `INVALID_ITEM` |
+| `POST /api/deposits/{depositId}/donations` ★ | 본인 | `{ quoteId: Id }` | 201 `DonationResult` | 403 `DONATION_DISABLED`, 409 `QUOTE_CHANGED`, `ALREADY_SETTLED`, `INSUFFICIENT_POINTS` |
+
+```typescript
+type Review = { id: Id; podId: Id; author: Person; targetProfileId: Id; body: string; createdAt: Instant }
+type Item = { id: Id; name: string; pricePoints: Points; imageUrl: string | null }
+type Settlement = {
+  deposit: Deposit; pointBalance: Points; canReview: boolean; canReturn: boolean
+  canDonate: boolean; wishlist: Item[]; donationId: Id | null
+}
+type Settled = { deposit: Deposit; pointBalance: Points; ledgerId: Id }
+type Selection = { itemId: Id; quantity: number }
+type Quote = {
+  quoteId: Id; items: (Selection & { unitPoints: Points })[]
+  itemTotal: Points; deliveryFee: Points; totalPoints: Points; depositPoints: Points
+  differencePoints: number; expiresAt: Instant
+}
+type DonationResult = Settled & { donationId: Id; status: "PAID" }
+```
+
+- **후기** · 공백이 아닌 본문을 받는다. 서버가 출석과 후기 대상을 확인한다. 팟당 참여자별 하나를 제안한다. 등록한 후기는 S16의 `receivedReviews`에 표시한다. 후기와 예치금 정산은 별도 요청이다.
+- **반환** · `HELD`에서 참석을 확인하면 `RETURNABLE`, 명시적 불참이면 `FORFEITED`다. 반환은 `RETURNABLE → RETURNED`로 전환하고 사용 가능 포인트를 복구한다. 개인팟은 기부를 숨긴다. 자동 반환이면 수동 반환을 다시 요청하지 않는다.
+- **견적** · 참석한 기관팟 참여자의 반환 가능 예치금에만 적용한다. 연결된 기관 위시리스트가 없으면 `canDonate=false`, `wishlist=[]`다. 서로 다른 물품 한 개 이상과 양의 정수 수량을 받는다. 서버가 단가·수량·수수료를 검증한다. 견적은 잔액을 변경하지 않는다.
+- **확인** · `totalPoints = itemTotal + deliveryFee`이고 `differencePoints = totalPoints - depositPoints`다. 양수는 부족분, 음수는 남는 금액이다. ‘배달비 (수수료)’를 결제 전에 별도로 표시한다. **차액 정산 정책은 P5에서 결정한다.**
+- **기부 확정** · 본인·예치 건에 묶인 견적의 만료, 물품·가격 변경과 잔액을 재검사한다. 견적이 바뀌면 새로 조회하고 사용자 확인을 다시 받는다. `RETURNABLE → DONATED` 전환과 기부·포인트·이력을 함께 반영한다. 반환과 기부가 경합하면 한쪽만 성공한다. 정산 완료 후 불참 정정은 P6에서 별도로 다룬다.
+
+**견적 요청 → 200 예시** · 시연용 단가와 수수료이며 차액이 없는 경우다.
+
+```json
+{"items":[{"itemId":"item-01","quantity":2}]}
+```
+
+```json
+{
+  "data": {
+    "quoteId":"quote-01","items":[{"itemId":"item-01","quantity":2,"unitPoints":9000}],
+    "itemTotal":18000,"deliveryFee":2000,"totalPoints":20000,"depositPoints":20000,
+    "differencePoints":0,"expiresAt":"2026-12-26T18:15:00+09:00"
+  }
+}
+```
+
+## G 이력과 증빙
+
+**S11 · S15** 참여자 본인이 거래를 다시 찾고, 연결된 기부 건에서 모의 증빙을 확인한다. 실제 금전 거래나 기부금영수증 발급은 없다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `GET /api/me/history` | 본인 | query `HistoryQuery` | 200 `LedgerEntry[]` + 커서 | 422 `INVALID_FIELD` |
+| `GET /api/donations/{donationId}` | 기부자 | — | 200 `DonationDetail` | 404 `NOT_FOUND` |
+| `GET /api/donations/{donationId}/proofs/{proofId}` | 기부자 | query `{ download?: boolean }` | 200 파일 | 404 `NOT_FOUND`, 409 `PROOF_NOT_READY` |
+
+```typescript
+type LedgerKind = "CHARGE" | "DEPOSIT_HOLD" | "DEPOSIT_RETURN" | "DEPOSIT_FORFEIT"
+  | "DONATION" | "DONATION_CANCEL" | "REFUND_REQUEST"
+type HistoryQuery = PageQuery & { type?: LedgerKind }
+type LedgerEntry = {
+  id: Id; type: LedgerKind; amount: Points; balanceDelta: number; balanceAfter: Points
+  podId: Id | null; depositId: Id | null; donationId: Id | null; createdAt: Instant
+}
+type Proof = {
+  id: Id; type: "RECEIPT" | "DELIVERY_CONFIRMATION" | "CERTIFICATE" | "TAX_RECEIPT"
+  status: "PENDING" | "READY"; fileName: string | null
+}
+type DonationDetail = {
+  id: Id; podId: Id; organizationName: string; status: "PAID" | "CANCELLED"
+  items: (Selection & { name: string; unitPoints: Points })[]
+  itemTotal: Points; deliveryFee: Points; totalPoints: Points; createdAt: Instant; proofs: Proof[]
+}
+```
+
+- 이력은 최신순이다. `amount`는 거래 크기, `balanceDelta`는 사용 가능 잔액의 부호 있는 변화량이다. 20,000P 예치 시 각각 `20000`과 `-20000`이다. 이미 예치한 금액의 몰수나 환불 신청 기록은 `balanceDelta=0`이다. 예치 포인트를 기부할 때도 같은 금액을 다시 차감하지 않는다.
+- S11에서는 기부 확정 응답의 `donationId`, S15에서는 거래의 `donationId`로 상세를 조회한다. 준비된 영수증·수령 확인·기부증서·기부금영수증만 열 수 있다. 모의 PDF 또는 이미지에 `download=true`면 첨부 파일, 생략하면 미리보기로 응답한다. 증빙 ID와 기부 건의 소속, 소유권을 매번 확인한다. 취소 후 증빙 처리는 P6에 따른다.
+
+## H 기관과 위시리스트
+
+**S13 · S14** 이메일 확인과 운영자 승인을 분리한다. 아래 인증 코드 방식과 운영자 경로는 **TBD T6**이다.
+
+| 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
+| --- | --- | --- | --- | --- |
+| `POST /api/me/organization/requests` ★ | 본인 | `OrgRequest` | 202 `Challenge` | 409 `ALREADY_APPROVED`, 429 `RATE_LIMITED` |
+| `POST /api/me/organization/verify` ★ | 본인 | `{ requestId: Id; code: string }` | 200 `PendingOrg` | 422 `INVALID_CODE`, 409 `CODE_EXPIRED` |
+| `GET /api/admin/organization-requests` | 운영자 | query `PageQuery` | 200 `PendingOrg[]` + 커서 | 403 `FORBIDDEN` |
+| `POST /api/admin/organization-requests/{requestId}/approve` ★ | 운영자 | — | 200 `Approval` | 409 `EMAIL_NOT_VERIFIED`, `ALREADY_APPROVED` |
+| `GET /api/me/organization/wishlist` | 기관 | — | 200 `Wishlist` | 403 `ORG_NOT_APPROVED` |
+| `PUT /api/me/organization/wishlist` ★ | 기관 | `{ itemIds: Id[]; version: number }` | 200 `Wishlist` | 409 `STALE_VERSION`, 422 `INVALID_ITEM` |
+
+```typescript
+type OrgRequest = { name: string; email: string; neighborhood: string; address: string }
+type Challenge = { requestId: Id; expiresAt: Instant }
+type PendingOrg = OrgRequest & { requestId: Id; orgStatus: "EMAIL_VERIFIED" }
+type Approval = { organizationId: Id; orgStatus: "APPROVED" }
+type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
+```
+
+- 신청 직후에는 `NONE`을 유지한다. 인증 코드는 응답에 포함하지 않는다. 본인 신청에 대해 이메일 확인이 끝나면 `EMAIL_VERIFIED`다. 운영자가 승인한 뒤 `GET /api/me`의 `orgStatus`가 `APPROVED`일 때만 기관 전용 기능을 연다. 팀이 시드 방식으로 시연하면 운영자 API의 구현 범위가 달라진다.
+- 승인 기관은 본인 기관의 물품 풀 전체에서 가격과 선택 여부를 본다. `PUT`은 중복 없는 ID 목록으로 선택 전체를 교체한다. 빈 배열은 모두 해제다. 버전이 다르면 최신 목록을 다시 읽는다. 기부자에게는 F의 선택된 물품만 제공한다.
+
+**전체 선택 교체 요청 예시**
+
+```json
+{"itemIds":["item-01","item-03"],"version":2}
+```
+
+## I 시간에 따른 처리
+
+**S3 · S7 · S8** 서버가 소유하는 상태 전이다. 화면은 팟 상세와 개인 신청·예치 상태를 다시 조회한다. 사용자가 원하는 상태나 처리 시각을 임의로 보내는 공개 API는 두지 않는다. 실행 방법과 기준 시각은 **TBD T2·T5**다.
+
+| 시점 | 전이와 부수 효과 | 재실행 기준 |
+| --- | --- | --- |
+| 봉사 5일 전 마감 | `RECRUITING`에서 최소 인원 이상이면 `CONFIRMED`와 팟 방 생성, 미달이면 `CANCELLED`와 개인 모집자 포함 전원 예치금 자동 반환 | 마감 이후 신청을 차단한다. 같은 팟에 방을 두 번 만들거나 두 번 반환하지 않는다. |
+| 봉사일 경과 | `CONFIRMED → AWAITING_ATTENDANCE`, 출석 명단과 기한 공개 | 담당자만 명단을 본다. 취소된 팟은 제외한다. |
+| 출석 제출 또는 봉사 후 7일 미제출 | `AWAITING_ATTENDANCE → ATTENDANCE_CONFIRMED`, 미제출 시 전원 `ATTENDED` 및 `auto=true` | 자동 처리와 수동 제출 중 하나만 먼저 반영한다. 명시적 불참을 자동 출석으로 덮어쓰지 않는다. |
+
+## 미확정 사항
+
+**모든 서비스 API가 초안이다.** 아래 항목은 특히 화면 흐름이나 금액·권한에 영향을 주므로 임시값을 코드에 고정하지 않는다. [PM 확인 사항 원문](../SPEC.md#pm-확인-사항)과 번호를 맞췄다.
+
+### PM 결정 대기
+
+| 번호 | 확정 전인 정책 | 영향을 받는 계약과 제안 |
+| --- | --- | --- |
+| P1 | 최대 정원 도입 여부 | B·C·D의 `maxParticipants`, `remainingSeats`, `POD_FULL`은 상한이 있을 때만 쓴다. 마감일의 최소 인원 판정과 구분한다. |
+| P2 | 자진 취소 가능 시점과 결원 | D에서 마감 전 취소는 전액 반환하는 안이다. 마감 후 취소·결원·재신청은 미정이다. |
+| P3 | 지원 시 연령 확인 순서 | B·D에서 사유를 먼저 안내하고 S4 직후 충전 전에 판정하는 안이다. 연령 범위와 성인 기준일도 확인한다. |
+| P4 | 개인팟 참여자 반환 시점 | E·F에서 참석 즉시 자동 반환하고 후기는 선택으로 두는 안이다. 후기 후 반환·수동 반환 여부를 정해야 한다. |
+| P5 | 기부 차액 처리 | F에서 물품값과 수수료를 합산해 남는 포인트는 반환하고 부족하면 추가 충전하는 안이다. |
+| P6 | 정산 이후 출석 정정 | E·F·G에서 기존 반환분을 유지하고 기부 취소 시 실제 사용 포인트를 한 번만 복구하는 안이다. 몰수 후 참석 정정과 후기·증빙 처리는 미정이다. |
+| P7 | 개인 모집자 노쇼 | C·E·F에서 모집자 본인의 출석을 누가 확인할지, 7일 자동 처리와 모집자 예치금 환급을 어떻게 분리할지 정해야 한다. |
+
+### 연동 전에 정할 세부 사항
+
+| 번호 | 범위 | 현재 제안 또는 미정인 값 |
+| --- | --- | --- |
+| T1 | S1 사용자 식별·사진 | 완료 시 Supabase 익명 인증과 쿠키 재사용, 사진 저장·업로드 방식과 허용 형식은 미확정이다. |
+| T2 | 모집·시간 | 봉사일 하루와 D-5 기준을 사용한다. 시작 시각 필수 여부, 정확한 마감·출석 기한의 시각, 마감 이후 등록 처리 방식은 미정이다. |
+| T3 | 포인트 | 참여자 20,000P는 임시값이다. 개인 모집자 동액·1원당 1P는 가정이다. 수수료·환불 한도·견적 유효 시간도 정해야 한다. |
+| T4 | AI | 개인·기관 공통 모델은 결정됐다. 프롬프트, 재생성에 필요한 입력, 오류 규격과 호출 제한은 미정이다. |
+| T5 | 팟 방과 기한 처리 | 메시지 재조회와 실시간 전달 중 선택한다. 마감·자동 출석을 서버에서 언제 실행할지와 시연 방법은 미정이다. |
+| T6 | 기관 | 이메일 발송·코드 확인 방식, 운영자 승인 화면 또는 시연용 승인 데이터 사용 여부는 미정이다. |
+
+### 합의에서 운영까지
+
+프론트와 백엔드가 화면 번호, 필수값과 오류 예시를 확인하면 해당 행에 **합의**로 표시한다. Route Handler와 DB 변경을 적용한 뒤 권한·실패·재시도를 검증하고, 실제 호출이 확인된 경로만 **운영 중**으로 옮긴다. 변경 시 관련 타입·예시·사용 화면을 함께 점검한다.
+
+## 가상 응답 실행
+
+[팟 가상 응답 6개](./examples/pods.json)는 **P1에서 상한을 4명으로 둔 경우**를 가정한 S2~S3·S6 개발용 데이터다. 기준 시각은 `2026-12-19T13:00:00+09:00`으로 고정한다. 최상위 예시의 `status`는 HTTP 상태, `body`는 응답 본문, 카드 안의 `status`는 팟 상태다. 아래 코드는 `src/app/page.tsx` 기준이다.
 
 ```ts
 import samples from "../../docs/examples/pods.json";
@@ -58,30 +476,10 @@ async function sample(state: keyof typeof samples, delayMs = 0) {
 // 데이터 호출부에서 await sample("list", 500) 또는 await sample("applied", 800)
 ```
 
-실제 연동 시에는 데이터를 가져오는 부분을 합의한 API 호출로 교체한다. 운영에서 요청이 실패하면 오류 상태를 표시한다. 예시로 자동 대체하지 않는다.
-
-### 예시의 필드와 화면 상태
-
-| 필드 | 해석 |
+| 순서 | 기대 결과 |
 | --- | --- |
-| `id`, `title`, `neighborhood` | 필수 문자열. 카드는 `id`로 구분한다. 지역은 대략적인 범위만 표시한다. |
-| `organizerType` | `ORGANIZATION`은 기관, `INDIVIDUAL`은 개인이다. |
-| `startsAt` | 시간대가 포함된 ISO 8601 문자열. 한국 시간으로 표시한다. |
-| `remainingSeats` | 0 이상의 정수. 남은 자리 수를 나타낸다. |
-| `hasApplied` | 현재 참여자의 신청 여부를 나타내는 불리언이다. |
+| `list` → `applied` | 첫 카드에 같은 팟 ID의 변경분을 반영한다. 잔여석 0, `hasApplied=true`면 ‘신청 완료’다. 팟은 마감 전까지 모집 상태를 유지한다. |
+| `list` → `full` → `listAfterFull` | 다른 사용자가 먼저 신청한 409 이후 목록을 다시 읽는다. 잔여석 0, `hasApplied=false`면 ‘마감’이다. |
+| `empty` / `unavailable` | 200 빈 배열은 결과 없음, 503은 재시도 안내다. 로딩 중에는 중복 입력을 막는다. |
 
-**같은 0석이라도 내 신청 여부에 따라 버튼이 달라진다.** 다음 두 경우를 같은 첫 번째 카드로 확인한다.
-
-1. `list` → `applied` · 내 요청이 성공한다. 반환된 필드를 같은 `id`의 카드에 합친다. 남은 자리는 0석이고 내 버튼은 **신청 완료**다.
-2. `list` → `full` → `listAfterFull` · 남이 먼저 신청한다. 409 이후 다시 조회한 결과가 0석이고 내 신청이 없으면 **마감**이다. 응답이 늦을 때 연속 클릭으로 요청이 두 번 나가지 않는지도 본다.
-
-서버에서는 같은 사용자가 재시도해도 신청·예치가 한 번만 반영되는지 검증한다. 최대 정원을 도입하면 두 사용자가 동시에 마지막 자리에 신청하는 경우도 검증한다. [미결 정책 7개](../SPEC.md#pm-확인-사항)를 참고한다.
-
-## 합의할 때 복사할 항목
-
-| 단계 | 적을 내용 |
-| --- | --- |
-| 제안 | 어떤 화면에서 어떤 행동을 하는지, 메서드와 경로, 입력 위치, 사용자 식별 방법, 미결 사항 |
-| 합의 | 프론트·백엔드가 확인한 필드 타입과 필수 여부, 빈 값·오류 코드, 화면별 예시 파일 |
-| 구현 | 실제 Route Handler 경로, 필요한 DB 변경, 가상 응답을 걷어낸 화면 |
-| 검증 | 확인한 커밋과 환경, 성공·실패 시나리오의 실제 결과, 남은 문제 |
+실제 연동 전에는 위 데이터로 UI 상태를 재현한다. 연동 후에는 [검증 지침](../AGENTS.md)에 따라 다른 세션의 신청·잔액·증빙 접근 차단, 동일 요청 재시도, 마지막 자리 경합(P1 적용 시), 반환과 기부의 동시 요청을 실제 API와 DB로 검증한다.
