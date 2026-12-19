@@ -4,6 +4,7 @@ import type { AttendanceCorrection, AttendanceSubmit } from "../api/pod-activity
 import type { CreatePod, ManagedPod } from "../api/pod-creation";
 import type { PodDetail } from "../api/pods";
 import { asCard } from "../preview-pods";
+import { previewSettlement } from "./settlement";
 import { draft, join, neighbors, read, save, type Session } from "./state";
 
 const cost = 20000;
@@ -13,19 +14,21 @@ const error = (code: string, message: string, status = 409) => Response.json({ e
 const missing = () => error("NOT_FOUND", "봉사팟을 찾을 수 없어요.", 404);
 const now = () => new Date().toISOString();
 
-function deposit(pod: PodDetail, role: "PARTICIPANT" | "CREATOR") {
+function deposit(pod: PodDetail, role: "PARTICIPANT" | "CREATOR", session?: Session) {
   return {
     id: pod.id, podId: pod.id, role, amount: cost,
-    status: pod.status === "CANCELLED" ? "RETURNED" : pod.status === "ATTENDANCE_CONFIRMED" ? "RETURNABLE" : "HELD",
+    status: pod.status === "CANCELLED" || session?.returnedId === pod.id ? "RETURNED"
+      : session?.donation?.podId === pod.id ? "DONATED"
+      : role === "PARTICIPANT" && pod.status === "ATTENDANCE_CONFIRMED" ? "RETURNABLE" : "HELD",
   } as const;
 }
 
-function history({ pods }: Session): Application[] {
-  return pods.filter(p => p.myApplicationId).map(p => ({
+function history(session: Session): Application[] {
+  return session.pods.filter(p => p.myApplicationId).map(p => ({
     applicationId: p.myApplicationId!, pod: asCard(p),
     createdAt: new Date(Math.min(Date.now(), Date.parse(p.recruitDeadline))).toISOString(),
     status: p.status === "CANCELLED" ? "CANCELLED" : "APPLIED", canCancel: false,
-    deposit: deposit(p, "PARTICIPANT"),
+    deposit: deposit(p, "PARTICIPANT", session),
   }));
 }
 
@@ -37,7 +40,8 @@ function managed({ pods }: Session): ManagedPod[] {
 }
 
 function wallet(session: Session): Wallet {
-  const held = [...history(session), ...managed(session)].filter(row => row.deposit?.status === "HELD");
+  const held = [...history(session), ...managed(session)].filter(row =>
+    row.deposit?.status === "HELD" || row.deposit?.status === "RETURNABLE");
   return {
     heldPoints: held.length * cost, pointBalance: session.me.pointBalance,
     pointsPerWon: 1, creatorDepositPoints: cost, participantDepositPoints: cost,
@@ -87,7 +91,7 @@ function activity(session: Session, pod: PodDetail, path: string, method: string
     return ok(attendance.review);
   }
   if (!path.startsWith("attendance")) return missing();
-  if (path === "attendance/me") return ok(attendance);
+  if (path === "attendance/me") return ok({ ...attendance, depositId: pod.id });
   if (!pod.canManageAttendance || !["AWAITING_ATTENDANCE", "ATTENDANCE_CONFIRMED"].includes(pod.status)) {
     return error("ATTENDANCE_NOT_OPEN", "출석 확인 전이에요.");
   }
@@ -145,6 +149,16 @@ function respond(session: Session, url: URL, method: string, input: string): Res
       const end = offset + limit;
       return page(available.slice(offset, end).map(asCard), end < available.length ? String(end) : null);
     }
+  }
+  if (method === "GET" && session.donation && pathname === "/api/donations/" + session.donation.id) {
+    return ok(session.donation);
+  }
+  const settlement = pathname.match(/^\/api\/deposits\/([^/]+)(?:\/(.*))?$/);
+  if (settlement) {
+    const pod = pods.find(p => p.id === settlement[1]);
+    const hold = history(session).find(row => row.deposit.id === settlement[1])?.deposit
+      ?? managed(session).find(row => row.deposit?.id === settlement[1])?.deposit;
+    return pod && hold ? previewSettlement(session, pod, hold, method, settlement[2], input) : missing();
   }
   const match = pathname.match(/^\/api\/pods\/([^/]+)(?:\/(.*))?$/);
   const pod = pods.find(p => p.id === match?.[1]);

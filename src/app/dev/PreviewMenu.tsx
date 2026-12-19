@@ -44,6 +44,14 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
       ["후기 완료", "/pods/:id/review", "reviewed"],
     ],
   },
+  {
+    title: "보증금 정산과 기부", number: "S10–11",
+    screens: [
+      ["개인팟 보증금 반환", "/deposits/:id", "attended"],
+      ["기관팟 물품 기부", "/deposits/:id", "donate"],
+      ["기부 완료 · 증빙", "/donations/:id", "donated"],
+    ],
+  },
 ];
 
 export default function PreviewMenu() {
@@ -77,7 +85,7 @@ export default function PreviewMenu() {
       </header>
       <div className="grid gap-4 sm:grid-cols-2">
         {groups.map(({ title, number, screens }) => (
-          <section key={title} className="rounded-3xl border border-wemo-border bg-wemo-card p-5 last:sm:col-span-2">
+          <section key={title} className="rounded-3xl border border-wemo-border bg-wemo-card p-5">
             <div className="mb-4 flex items-center justify-between gap-3">
               <h2 className="text-lg font-extrabold">{title}</h2>
               <span className="text-xs font-semibold text-wemo-muted">{number}</span>

@@ -31,7 +31,8 @@ function ProofRow({ proof, onRefresh }: { proof: ProofFile; onRefresh: () => voi
               onClick={() => setExpanded(!expanded)}>
               {expanded ? "닫기" : "미리보기"}
             </button>
-            <a className={secondary} aria-label={name + " 다운로드"} href={proof.urls.download} download>다운로드</a>
+            <a className={secondary} aria-label={name + " 다운로드"} href={proof.urls.download}
+              download={proof.type.toLowerCase() + ".svg"}>다운로드</a>
           </div>
         ) : <span className="py-3 text-sm text-wemo-muted">준비 중</span>}
       </div>

@@ -2,7 +2,9 @@ import type { CreateForm } from "@/hooks/usePodCreate";
 import type { Me } from "../api/onboarding";
 import type { AttendanceSheet, MyAttendance, Person } from "../api/pod-activity";
 import type { PodDetail } from "../api/pods";
+import type { DonationDetail, Quote } from "../api/settlement";
 import { previewDetails } from "../preview-pods";
+import { sampleDonation } from "./settlement";
 
 const key = "wimo:preview:v1";
 const organization = { id: "o_preview", name: "연남 별빛나눔터", neighborhood: "연남동", address: "별빛나눔터 1층 작업실" };
@@ -14,7 +16,8 @@ export const draft = {
 };
 
 export type Scenario = "default" | "welcome" | "verify" | "low" | "applied" | "history" |
-  "managed" | "room" | "manager" | "attended" | "reviewed" | "org" | "draft" | "full";
+  "managed" | "room" | "manager" | "attended" | "reviewed" | "org" | "draft" | "full" |
+  "donate" | "donated";
 
 export type Session = {
   me: Me;
@@ -22,6 +25,9 @@ export type Session = {
   pods: PodDetail[];
   sheet: AttendanceSheet;
   attendance: MyAttendance;
+  returnedId?: string;
+  quote?: Quote;
+  donation?: DonationDetail;
   lastWrite?: { key: string; body: unknown };
 };
 
@@ -42,20 +48,22 @@ export function example(scenario: Scenario): Session {
     pointBalance: scenario === "low" ? 5000 : 50000, orgStatus: "APPROVED", organization,
   };
   const pods = previewDetails();
-  const current = pods[0];
+  const donating = scenario === "donate" || scenario === "donated";
+  const current = donating ? pods[4] : pods[0];
+  if (donating) current.wishlistEnabled = true;
   const now = Date.now();
   const day = 86_400_000;
-  const attended = scenario === "attended" || scenario === "reviewed";
+  const attended = donating || scenario === "attended" || scenario === "reviewed";
   if (scenario === "managed" || scenario === "manager") {
     current.canManageAttendance = true;
     current.organizer = neighbors[0];
   }
-  if (["room", "manager", "attended", "reviewed"].includes(scenario)) {
+  if (attended || scenario === "room" || scenario === "manager") {
     current.status = attended ? "ATTENDANCE_CONFIRMED" : scenario === "room" ? "CONFIRMED" : "AWAITING_ATTENDANCE";
     current.startsAt = new Date(now + (scenario === "room" ? 2 : -1) * day).toISOString();
     current.recruitDeadline = new Date(Date.parse(current.startsAt) - 5 * day).toISOString();
     current.applicantCount = 3;
-    current.remainingSeats = 3;
+    current.remainingSeats = current.maxParticipants === null ? null : current.maxParticipants - 3;
     if (scenario !== "manager") {
       current.hasApplied = true;
       current.myApplicationId = crypto.randomUUID();
@@ -79,6 +87,7 @@ export function example(scenario: Scenario): Session {
   }
   return {
     me, pods, welcome: scenario === "welcome",
+    donation: scenario === "donated" ? sampleDonation(current) : undefined,
     sheet: {
       version: 1, submittedAt: null, dueAt: new Date(now + 6 * day).toISOString(),
       entries: neighbors.map(({ nickname }) => ({
@@ -86,6 +95,7 @@ export function example(scenario: Scenario): Session {
       })),
     },
     attendance: {
+      depositId: current.id,
       status: attended ? "ATTENDED" : "PENDING", auto: false,
       confirmedAt: attended ? new Date(now).toISOString() : null,
       review: scenario === "reviewed" ? {
@@ -131,5 +141,6 @@ export function start(scenario: Scenario) {
     sessionStorage.setItem(draftKey, JSON.stringify({ form, pendingKey: null }));
   }
   const full = session.pods.find(pod => pod.remainingSeats === 0);
-  return scenario === "full" && full ? full.id : session.pods[0].id;
+  if (scenario === "donate") sessionStorage.removeItem("wemo:donate:" + session.attendance.depositId);
+  return scenario === "full" && full ? full.id : session.attendance.depositId;
 }

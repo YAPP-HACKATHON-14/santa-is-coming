@@ -3,8 +3,19 @@
 import { useCallback } from "react";
 import { ParticipationView, RequestState } from "@/app/ParticipationView";
 import { useParticipationData } from "@/hooks/useParticipation";
-import { getDonation, proofUrl } from "@/lib/api/settlement";
+import { isBrowserPreview } from "@/lib/api/app-fetch";
+import { getDonation, proofUrl, type DonationDetail, type Proof } from "@/lib/api/settlement";
+import { proofImage } from "@/lib/proof-image";
 import DonationView from "./DonationView";
+
+function fileLinks(donation: DonationDetail, proof: Proof) {
+  if (proof.status !== "READY" || !proof.fileName) return null;
+  if (isBrowserPreview()) {
+    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(proofImage(donation, proof));
+    return { preview: url, download: url };
+  }
+  return { preview: proofUrl(donation.id, proof.id), download: proofUrl(donation.id, proof.id, true) };
+}
 
 export default function DonationClient({ donationId }: { donationId: string }) {
   const { result, onRetry } = useParticipationData(useCallback(
@@ -17,11 +28,8 @@ export default function DonationClient({ donationId }: { donationId: string }) {
       {donation ? (
         <DonationView
           donation={donation}
-          proofs={donation.status === "PAID" ? donation.proofs.map(({ id, type, status, fileName }) => ({
-            id, type,
-            urls: status === "READY" && fileName ? {
-              preview: proofUrl(donation.id, id), download: proofUrl(donation.id, id, true),
-            } : null,
+          proofs={donation.status === "PAID" ? donation.proofs.map((proof) => ({
+            id: proof.id, type: proof.type, urls: fileLinks(donation, proof),
           })) : []}
           onRefresh={onRetry}
         />

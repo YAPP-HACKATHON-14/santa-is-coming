@@ -480,7 +480,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 
 ## 가상 응답 실행
 
-로컬 개발 서버에서 `USE_MOCK_DATA=true`를 설정하면 [화면 선택 메뉴](../src/app/dev/PreviewMenu.tsx)에서 예시 상태를 설정할 수 있다. 이때 화면의 [appFetch](../src/lib/api/app-fetch.ts)는 [브라우저 안에서 요청을 처리](../src/lib/preview/requests.ts)한다. 목업 신청, 충전, 등록, 출석, 후기와 AI 초안은 현재 탭에만 반영한다. 지원하지 않는 요청도 실제 서버로 보내지 않는다.
+로컬 개발 서버에서 `USE_MOCK_DATA=true`를 설정하면 [화면 선택 메뉴](../src/app/dev/PreviewMenu.tsx)에서 예시 상태를 설정할 수 있다. 이때 화면의 [appFetch](../src/lib/api/app-fetch.ts)는 [브라우저 안에서 요청을 처리](../src/lib/preview/requests.ts)한다. 목업 신청, 충전, 등록, 출석, 후기, 정산, 기부와 AI 초안은 현재 탭에만 반영한다. 이 모드에서는 증빙도 브라우저가 예시 주문으로 그린다. 지원하지 않는 요청도 실제 서버로 보내지 않는다.
 
 서버 API를 직접 호출하면 `GET /api/pods`와 `GET /api/pods/{podId}`는 [고정 예시 8건](../src/lib/preview-pods.ts)을 사용한다. 탭에서 만든 팟은 포함되지 않는다. 세션이 필요한 요청은 503으로 거부하며 DB 상태 확인은 실제 연결을 검사한다. Vercel과 운영 빌드에서는 목업이 비활성화되고 `/dev`는 404를 반환한다.
 
