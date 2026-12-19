@@ -4,6 +4,6 @@ import HomeClient from "./HomeClient";
 import { WelcomeView } from "./HomeView";
 
 export default async function Home() {
-  if (await isLocalPodPreview()) return <WelcomeView />;
+  if (await isLocalPodPreview()) return <HomeClient />;
   return (await hasSessionCookie()) ? <HomeClient /> : <WelcomeView />;
 }

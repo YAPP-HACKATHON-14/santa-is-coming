@@ -53,10 +53,16 @@ async function list(filters = {}) {
   return page;
 }
 
-test("local preview has eight public cards and ignores saved accounts", {
+test("local preview offers a screen picker, isolates the wallet and ignores saved accounts", {
   skip: env.PODS_TEST_MOCK === "1" ? options.skip : "Set PODS_TEST_MOCK=1 with a local preview server",
 }, async () => {
   assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname));
+  const menu = await fetch(new URL("/dev", origin), { redirect: "error" });
+  assert.equal(menu.status, 200);
+  assert.match(await menu.text(), /화면 미리보기/);
+  const wallet = await fetch(new URL("/api/me/wallet", origin), { redirect: "error" });
+  assert.equal(wallet.status, 503);
+  assert.deepEqual(wallet.headers.getSetCookie(), []);
   const first = await list({ limit: 6 });
   assert.equal(first.data.length, 6);
   const second = await list({ limit: 6, cursor: first.nextCursor });

@@ -27,7 +27,7 @@
 | [`GET /api/health`](https://wimo-yapp14.vercel.app/api/health) | 200 `{"status":"ok"}` | DB를 호출하지 않는다. |
 | [`GET /api/health/db`](https://wimo-yapp14.vercel.app/api/health/db) | 200 `{"status":"ok"}` | 설정 누락·연결 실패 시 503 `{"status":"unavailable"}` |
 
-첫 경로가 정상이고 두 번째만 실패하면 [서버의 Supabase 설정](../README.md#supabase-연결)을 확인한다. [프론트 로컬 목업](../README.md#프론트-로컬-목업)을 명시적으로 켜면 DB 없이도 팟 목록과 상세를 볼 수 있다. 실제 조회 실패를 목업으로 대체하지 않는다.
+첫 경로가 정상이고 두 번째만 실패하면 [서버의 Supabase 설정](../README.md#supabase-연결)을 확인한다. [프론트 로컬 목업](../README.md#프론트-로컬-목업)을 켜면 DB 없이도 `/dev`에서 신청·지갑·팟 만들기 등을 미리 볼 수 있다. 실제 조회 실패를 목업으로 대체하지 않는다.
 
 ## 공통 계약
 
@@ -479,7 +479,9 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 
 ## 가상 응답 실행
 
-로컬 개발 서버에서 `USE_MOCK_DATA=true`를 설정하면 `GET /api/pods`와 `GET /api/pods/{podId}`는 [화면용 예시 8건](../src/lib/preview-pods.ts)을 사용한다. 검색과 페이지 이동은 실제 API와 같은 형식을 사용한다. 모드를 전환하면 첫 페이지부터 조회한다. 세션이 필요한 요청은 거부하며 상태 확인 경로는 그대로 둔다.
+로컬 개발 서버에서 `USE_MOCK_DATA=true`를 설정하면 [화면 선택 메뉴](../src/app/dev/PreviewMenu.tsx)에서 예시 상태를 설정할 수 있다. 이때 화면의 [appFetch](../src/lib/api/app-fetch.ts)는 [브라우저 안에서 요청을 처리](../src/lib/preview/requests.ts)한다. 목업 신청, 충전, 등록, 출석, 후기와 AI 초안은 현재 탭에만 반영한다. 지원하지 않는 요청도 실제 서버로 보내지 않는다.
+
+서버 API를 직접 호출하면 `GET /api/pods`와 `GET /api/pods/{podId}`는 [고정 예시 8건](../src/lib/preview-pods.ts)을 사용한다. 탭에서 만든 팟은 포함되지 않는다. 세션이 필요한 요청은 503으로 거부하며 DB 상태 확인은 실제 연결을 검사한다. Vercel과 운영 빌드에서는 목업이 비활성화되고 `/dev`는 404를 반환한다.
 
 목업 모드 검증은 개발 서버를 실행한 뒤 `PODS_TEST_ORIGIN=http://localhost:3000 PODS_TEST_MOCK=1 node --test tests/pods.test.mjs`로 진행한다.
 

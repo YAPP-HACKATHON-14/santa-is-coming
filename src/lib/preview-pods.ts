@@ -1,5 +1,3 @@
-import "server-only";
-
 import type { Organizer, PodCard, PodDetail } from "@/lib/api/pods";
 
 // Same neighborhoods as preview_pods.sql, with independent IDs and no user records.
@@ -90,12 +88,11 @@ type Query = {
   after: [string, string, string] | null;
 };
 
-export function previewPods({ id, region, organizerType, status, after }: Query): PodCard[] {
+export function previewDetails(): PodDetail[] {
   const day = 86_400_000;
   const todayKst = Math.floor((Date.now() + 9 * 3_600_000) / day) * day;
-  const cards: PodCard[] = [];
 
-  for (const [index, activity] of activities.entries()) {
+  return activities.map((activity, index) => {
     const org = activity.organization;
     const start = todayKst + (6 + index) * day + (org ? 5 : 1) * 3_600_000;
     const { neighborhood, title, applicantCount, maxParticipants } = activity;
@@ -110,34 +107,43 @@ export function previewPods({ id, region, organizerType, status, after }: Query)
       status: "RECRUITING",
       hasApplied: false,
     };
-    if (id) {
-      if (id !== card.id) continue;
-      const detail: PodDetail = {
-        ...card,
-        organizer: {
-          id: org ? `o_preview_${index}` : "u_preview",
-          nickname: org ?? "동네산타",
-          profileImageUrl: null,
-        },
-        description: activity.description,
-        place: activity.place,
-        maxParticipants,
-        ageLimit: { type: "NONE" },
-        eligibility: remainingSeats === 0 ? "FULL" : "LOGIN_REQUIRED",
-        eligibilityReason: "로컬 미리보기에서는 신청할 수 없어요.",
-        depositPoints: 20000,
-        myApplicationId: null,
-        canManageAttendance: false,
-        targetInfo: activity.targetInfo ?? null,
-        safetyNotice: activity.safetyNotice ?? null,
-        wishlistEnabled: false,
-      };
-      return [detail];
-    }
-    if (status !== card.status || (region && neighborhood !== region)) continue;
-    if (organizerType && card.organizerType !== organizerType) continue;
-    if (after && (start < Date.parse(after[0]) || (start === Date.parse(after[0]) && card.id <= after[1]))) continue;
-    cards.push(card);
-  }
-  return cards;
+    return {
+      ...card,
+      organizer: {
+        id: org ? `o_preview_${index}` : "u_preview",
+        nickname: org ?? "동네산타",
+        profileImageUrl: null,
+      },
+      description: activity.description,
+      place: activity.place,
+      maxParticipants,
+      ageLimit: { type: "NONE" },
+      eligibility: remainingSeats === 0 ? "FULL" : "LOGIN_REQUIRED",
+      eligibilityReason: remainingSeats === 0 ? "모집 정원이 찼어요." : null,
+      depositPoints: 20000,
+      myApplicationId: null,
+      canManageAttendance: false,
+      targetInfo: activity.targetInfo ?? null,
+      safetyNotice: activity.safetyNotice ?? null,
+      wishlistEnabled: false,
+    };
+  });
+}
+
+export function asCard(pod: PodDetail): PodCard {
+  const { id, title, startsAt, organizerType, neighborhood, status, applicantCount,
+    minParticipants, remainingSeats, recruitDeadline, hasApplied } = pod;
+  return { id, title, startsAt, organizerType, neighborhood, status, applicantCount,
+    minParticipants, remainingSeats, recruitDeadline, hasApplied };
+}
+
+export function previewPods({ id, region, organizerType, status, after }: Query, pods = previewDetails()): PodCard[] {
+  if (id) return pods.filter((pod) => pod.id === id);
+  const cutoff = after && Date.parse(after[0]);
+  return pods.filter((pod) => {
+    if (status !== pod.status || (region && pod.neighborhood !== region)) return false;
+    if (organizerType && pod.organizerType !== organizerType) return false;
+    const start = Date.parse(pod.startsAt);
+    return !after || cutoff === null || start > cutoff || (start === cutoff && pod.id > after[1]);
+  }).map(asCard);
 }

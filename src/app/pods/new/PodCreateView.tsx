@@ -11,7 +11,7 @@ const segment = "min-h-11 rounded-xl px-2 text-sm font-bold text-wemo-muted aria
 const group = "grid gap-1 rounded-2xl border border-wemo-border bg-wemo-card p-1";
 const heading = "text-lg font-extrabold tracking-tight";
 
-function DraftEditor({ form, busy, draftError, previous, onGenerate, onChange }: PodCreateProps) {
+function DraftEditor({ form, busy, draftError, previous, onGenerate, onChange, preview }: PodCreateProps) {
   return (
     <section className="space-y-4">
       <div className="space-y-3 rounded-3xl bg-wemo-gradient-soft p-4" aria-busy={busy === "generate"}>
@@ -29,8 +29,9 @@ function DraftEditor({ form, busy, draftError, previous, onGenerate, onChange }:
             onChange={(event) => onChange({ brief: event.target.value })} />
         </label>
         <p className="text-xs leading-relaxed text-wemo-ink">
-          {form.organizerType === "ORGANIZATION" ? "입력 내용, 최소 인원, 봉사 대상과 안전 안내를" : "입력 내용과 최소 인원을"} OpenAI에 보내요.
-          이름, 연락처, 상세 주소는 적지 마세요.
+          {preview ? "미리보기에서는 입력 내용을 전송하지 않고 예시 초안을 보여줘요."
+            : (form.organizerType === "ORGANIZATION" ? "입력 내용, 최소 인원, 봉사 대상과 안전 안내를" : "입력 내용과 최소 인원을") + " OpenAI에 보내요."}
+          {" "}이름, 연락처, 상세 주소는 적지 마세요.
         </p>
         <Button className="w-full" type="button" onClick={onGenerate} disabled={!!busy || !form.brief.trim()}>
           {busy === "generate" ? "모집글을 쓰고 있어요…" : form.title || form.description ? "AI로 제목·소개 다시 쓰기" : "AI로 모집글 초안 만들기"}

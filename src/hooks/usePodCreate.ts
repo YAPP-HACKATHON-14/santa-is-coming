@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { isBrowserPreview } from "@/lib/api/app-fetch";
 import { getMe, type Me } from "@/lib/api/onboarding";
 import { getWallet, type RequestError, type Result, type Wallet } from "@/lib/api/participation";
 import { createPod, generateDraft, type CreatePod, type Draft } from "@/lib/api/pod-creation";
@@ -177,7 +178,7 @@ export function usePodCreate({ me, wallet, storageKey, firstDate, form: initial,
   }
 
   return {
-    form, organization, firstDate, deadline, deposit, balance, shortfall, next,
+    form, organization, firstDate, deadline, deposit, balance, shortfall, next, preview: isBrowserPreview(),
     busy, retrying: !!retryKey, error, draftError, previous, onChange, onGenerate, onSubmit,
   };
 }
