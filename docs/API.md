@@ -27,7 +27,7 @@
 | [`GET /api/health`](https://wimo-yapp14.vercel.app/api/health) | 200 `{"status":"ok"}` | DB를 호출하지 않는다. |
 | [`GET /api/health/db`](https://wimo-yapp14.vercel.app/api/health/db) | 200 `{"status":"ok"}` | 설정 누락·연결 실패 시 503 `{"status":"unavailable"}` |
 
-첫 경로가 정상이고 두 번째만 실패하면 [서버의 Supabase 설정](../README.md#supabase-연결)을 확인한다. 가상 응답에는 DB가 필요 없다. 실제 팟 화면은 DB에서 조회한다.
+첫 경로가 정상이고 두 번째만 실패하면 [서버의 Supabase 설정](../README.md#supabase-연결)을 확인한다. [프론트 로컬 목업](../README.md#프론트-로컬-목업)을 명시적으로 켜면 DB 없이도 팟 목록과 상세를 볼 수 있다. 실제 조회 실패를 목업으로 대체하지 않는다.
 
 ## 공통 계약
 
@@ -477,6 +477,10 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 프론트와 백엔드가 화면 번호, 필수값과 오류 예시를 확인하면 해당 행에 **합의**로 표시한다. Route Handler와 DB 변경을 적용한 뒤 권한·실패·재시도를 검증하고, 실제 호출이 확인된 경로만 **운영 중**으로 옮긴다. 변경 시 관련 타입·예시·사용 화면을 함께 점검한다.
 
 ## 가상 응답 실행
+
+로컬 개발 서버에서 `USE_MOCK_DATA=true`를 설정하면 `GET /api/pods`와 `GET /api/pods/{podId}`는 [화면용 예시 8건](../src/lib/preview-pods.ts)을 사용한다. 검색과 페이지 이동은 실제 API와 같은 형식을 사용한다. 모드를 전환하면 첫 페이지부터 조회한다. 세션이 필요한 요청은 거부하며 상태 확인 경로는 그대로 둔다.
+
+목업 모드 검증은 개발 서버를 실행한 뒤 `PODS_TEST_ORIGIN=http://localhost:3000 PODS_TEST_MOCK=1 node --test tests/pods.test.mjs`로 진행한다.
 
 [팟 가상 응답 6개](./examples/pods.json)는 **P1에서 상한을 4명으로 둔 경우**를 가정한 S2~S3·S6 개발용 데이터다. 기준 시각은 `2026-12-19T13:00:00+09:00`으로 고정한다. 최상위 예시의 `status`는 HTTP 상태, `body`는 응답 본문, 카드 안의 `status`는 팟 상태다. 아래 코드는 `src/app/page.tsx` 기준이다.
 

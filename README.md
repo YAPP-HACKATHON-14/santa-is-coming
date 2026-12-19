@@ -27,6 +27,19 @@ npm run dev
 
 [홈 화면](http://localhost:3000)과 [API 상태](http://localhost:3000/api/health)는 환경 변수 없이 실행됩니다. API의 정상 응답은 `{"status":"ok"}`입니다.
 
+### 프론트 로컬 목업
+
+Supabase 설정 없이 봉사팟 목록과 상세를 디자인할 수 있습니다. `package.json` 옆 `.env.local`에 아래 한 줄을 추가하고 `npm run dev`를 다시 실행하세요. 기존 환경 변수는 유지합니다.
+
+```dotenv
+USE_MOCK_DATA=true
+```
+
+- [전체 목록](http://localhost:3000/pods) 상단에 **로컬 미리보기**가 보이면 켜진 상태입니다. 처음 6개, 더 보기로 2개가 추가됩니다. [연남동](http://localhost:3000/pods?region=연남동)·망원동·잠실동·성수동에 개인팟과 기관팟이 하나씩 있습니다.
+- 동네 검색, 기관팟·개인팟 필터, 빈 목록, 정원 마감, 상세와 목록 복귀를 확인하세요. 기존 로그인 쿠키가 있어도 방문자 기준으로 표시합니다.
+- **목록과 상세 조회 전용입니다.** 실제 계정 사용과 저장·신청·AI 생성은 차단합니다. DB 상태 확인은 실제 연결을 검사하므로 키가 없으면 503이어도 목업을 사용할 수 있습니다.
+- 실제 연동을 확인하려면 해당 줄을 지우거나 `false`로 바꾸고 개발 서버를 재시작하세요. 목업은 `localhost`, `127.0.0.1`, `[::1]`의 개발 서버에서만 동작합니다. Vercel 및 운영 빌드에서는 무시합니다.
+
 ## S1 프론트 인계
 
 - [홈](http://localhost:3000)의 `src/app/HomeView.tsx`에서 시작해 [온보딩](http://localhost:3000/onboarding)의 [OnboardingView.tsx](./src/app/onboarding/OnboardingView.tsx)로 이동합니다. 카카오 버튼은 체험용 링크입니다.

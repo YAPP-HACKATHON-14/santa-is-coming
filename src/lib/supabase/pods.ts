@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { organizers, podStates, type PodCard, type PodDetail } from "@/lib/api/pods";
+import { isLocalPodPreview } from "@/lib/local-preview";
 import { failure } from "./profile";
 import { createPublicDbClient } from "./server";
 import { hasSessionCookie, profileSession } from "./session";
@@ -39,13 +40,13 @@ export async function readPods(request: Request, id?: string) {
 
   try {
     // Never mint a new account when browsing. Only cookie-free requests use anon.
-    const session = (await hasSessionCookie()) ? await profileSession(false) : null;
+    const preview = await isLocalPodPreview();
+    const session = !preview && (await hasSessionCookie()) ? await profileSession(false) : null;
     if (session?.failure === 401) {
       return failure(401, "UNAUTHENTICATED", "로그인 정보를 확인할 수 없어요. 다시 시도해 주세요.");
     }
     if (session?.failure === 429) return failure(429, "RATE_LIMITED", "잠시 후 다시 시도해 주세요.");
     if (session?.failure) return unavailable();
-    const db = session?.db ?? createPublicDbClient();
     let neighborhood = region;
     if (!id && region === undefined && session) {
       const profile = await session.db.from("profiles").select("region")
@@ -54,18 +55,26 @@ export async function readPods(request: Request, id?: string) {
       neighborhood = profile.data?.region;
     }
 
-    const scope = JSON.stringify([neighborhood || "", organizerType, status]);
+    const scope = (preview ? "preview:" : "") + JSON.stringify([neighborhood || "", organizerType, status]);
     const after = cursor ? parseCursor(cursor) : null;
     if (cursor && after?.[2] !== scope) return invalid();
-    const { data, error } = await db.rpc("read_pods", id ? { p_id: id } : {
-      p_region: neighborhood || undefined,
-      p_organizer: organizerType,
-      p_status: status,
-      p_after: after?.[0],
-      p_after_id: after?.[1],
-      p_limit: limit + 1,
-    }).abortSignal(AbortSignal.timeout(6000));
-    if (error || !Array.isArray(data)) return unavailable();
+    let data;
+    if (preview) {
+      const { previewPods } = await import("@/lib/preview-pods");
+      data = previewPods({ id, region, organizerType, status, after });
+    } else {
+      const db = session?.db ?? createPublicDbClient();
+      const result = await db.rpc("read_pods", id ? { p_id: id } : {
+        p_region: neighborhood || undefined,
+        p_organizer: organizerType,
+        p_status: status,
+        p_after: after?.[0],
+        p_after_id: after?.[1],
+        p_limit: limit + 1,
+      }).abortSignal(AbortSignal.timeout(6000));
+      if (result.error || !Array.isArray(result.data)) return unavailable();
+      data = result.data;
+    }
 
     if (id) {
       if (!data.length) return missing();

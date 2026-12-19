@@ -53,6 +53,29 @@ async function list(filters = {}) {
   return page;
 }
 
+test("local preview has eight public cards and ignores saved accounts", {
+  skip: env.PODS_TEST_MOCK === "1" ? options.skip : "Set PODS_TEST_MOCK=1 with a local preview server",
+}, async () => {
+  assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname));
+  const first = await list({ limit: 6 });
+  assert.equal(first.data.length, 6);
+  const second = await list({ limit: 6, cursor: first.nextCursor });
+  assert.equal(second.data.length, 2);
+  assert.equal(second.nextCursor, null);
+  const cards = [...first.data, ...second.data];
+  assert.equal(new Set(cards.map((card) => card.id)).size, 8);
+  for (const region of ["연남동", "망원동", "잠실동", "성수동"]) {
+    const { data } = await list({ region });
+    assert.deepEqual(data.map((pod) => pod.organizerType).sort(), ["INDIVIDUAL", "ORGANIZATION"]);
+  }
+  const res = await fetch(new URL("/api/pods", origin), {
+    headers: { Cookie: "wimo-session=preview-test" }, redirect: "error",
+  });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.headers.getSetCookie(), []);
+  assert.deepEqual((await res.json()).data, cards);
+});
+
 test("reject invalid, repeated and unexpected query fields", options, async () => {
   for (const query of [
     "limit=0", "limit=51", "limit=1&limit=2", "region=%20", "status=UNKNOWN",

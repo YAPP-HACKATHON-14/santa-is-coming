@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { isLocalPodPreview } from "@/lib/local-preview";
 import type { Database } from "./database.types";
 import { supabaseConfig } from "./server";
 
@@ -18,6 +19,8 @@ export async function hasSessionCookie() {
 
 // Called only in route handlers, where both sign-in and refresh can set cookies.
 export async function profileSession(createIfMissing: boolean) {
+  // Read-only preview must never create or use a real account, even with a saved cookie.
+  if (await isLocalPodPreview()) return { failure: 503 } as const;
   const existing = await hasSessionCookie();
   if (!existing && !createIfMissing) return { failure: 401 } as const;
 
