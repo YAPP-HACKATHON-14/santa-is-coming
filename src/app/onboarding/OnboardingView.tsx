@@ -176,7 +176,7 @@ export default function OnboardingView({
                     className="ml-auto block min-h-11 cursor-pointer rounded text-sm font-semibold text-wemo-orange-700 focus-visible:outline-2 focus-visible:outline-wemo-orange-600"
                     onClick={() => onChange("region", "성수동")}
                   >
-                    성수동으로 설정하기
+                    내 위치로 설정하기
                   </button>
                 </div>
                 <div>
