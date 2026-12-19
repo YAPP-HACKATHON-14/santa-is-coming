@@ -19,15 +19,15 @@ export default function PodListClient({ me }: { me: Me | null }) {
   return (
     <FilteredList
       key={filtersFor(region, organizer)}
-      nickname={me?.nickname ?? null}
+      balance={me?.pointBalance ?? null}
       region={region}
       organizer={organizer}
     />
   );
 }
 
-function FilteredList({ nickname, region, organizer }: {
-  nickname: string | null;
+function FilteredList({ balance, region, organizer }: {
+  balance: number | null;
   region: string;
   organizer: Organizer | null;
 }) {
@@ -69,7 +69,7 @@ function FilteredList({ nickname, region, organizer }: {
 
   return (
     <PodListView
-      nickname={nickname}
+      balance={balance}
       region={region}
       regionInput={regionInput}
       organizerType={organizer}

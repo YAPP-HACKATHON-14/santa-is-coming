@@ -1,12 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/Button";
+import { WalletLink } from "@/components/WalletLink";
 import { FilterPill } from "@/components/FilterPill";
 import { PodCardLink } from "@/components/PodCardLink";
 import type { Organizer, PodCard } from "@/lib/api/pods";
 
 type PodListViewProps = {
-  nickname: string | null;
+  balance: number | null;
   region: string;
   regionInput: string;
   organizerType: Organizer | null;
@@ -52,7 +53,7 @@ export function PodTime({ value }: { value: string }) {
   return <time dateTime={value}>{seoulTime.format(new Date(value))}</time>;
 }
 
-export function PodLabels({ pod, closed = false }: { pod: PodCard; closed?: boolean }) {
+export function PodLabels({ pod, closed = false, status }: { pod: PodCard; closed?: boolean; status?: string }) {
   const organization = pod.organizerType === "ORGANIZATION";
   const full = pod.status === "RECRUITING" && pod.remainingSeats === 0;
   const label = closed && pod.status === "RECRUITING" ? "모집 마감" : statusLabels[pod.status];
@@ -65,9 +66,30 @@ export function PodLabels({ pod, closed = false }: { pod: PodCard; closed?: bool
       </span>
       <span className="text-wemo-muted">{pod.neighborhood}</span>
       <span className="ml-auto text-wemo-primary">
-        {pod.hasApplied && pod.status === "RECRUITING" ? "신청 완료" : full && !closed ? "정원 마감" : label}
+        {status ?? (pod.hasApplied && pod.status === "RECRUITING" ? "신청 완료" : full && !closed ? "정원 마감" : label)}
       </span>
     </div>
+  );
+}
+
+export function PodSummary({ pod, status }: { pod: PodCard; status?: string }) {
+  return (
+    <>
+      <PodLabels pod={pod} status={status} />
+      <h2 className="mt-3 flex items-center justify-between gap-2 text-xl leading-snug font-bold tracking-tight">
+        {pod.title}
+        <svg aria-hidden="true" className="size-5 shrink-0 text-wemo-muted" viewBox="0 0 20 20" fill="none">
+          <path d="m7 4 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </h2>
+      <p className="mt-2 flex items-center gap-2 text-sm text-wemo-muted">
+        <svg aria-hidden="true" className="size-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+          <rect x="2.5" y="4" width="15" height="13.5" rx="2.5" />
+          <path d="M6 2v4m8-4v4M3 9h14" />
+        </svg>
+        <PodTime value={pod.startsAt} />
+      </p>
+    </>
   );
 }
 
@@ -75,20 +97,7 @@ function PodItem({ pod, href }: { pod: PodCard; href: string }) {
   return (
     <li>
       <PodCardLink href={href}>
-        <PodLabels pod={pod} />
-        <h2 className="mt-3 flex items-center justify-between gap-2 text-xl leading-snug font-bold tracking-tight">
-          {pod.title}
-          <svg aria-hidden="true" className="size-5 shrink-0 text-wemo-muted" viewBox="0 0 20 20" fill="none">
-            <path d="m7 4 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </h2>
-        <p className="mt-2 flex items-center gap-2 text-sm text-wemo-muted">
-          <svg aria-hidden="true" className="size-4 shrink-0" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-            <rect x="2.5" y="4" width="15" height="13.5" rx="2.5" />
-            <path d="M6 2v4m8-4v4M3 9h14" />
-          </svg>
-          <PodTime value={pod.startsAt} />
-        </p>
+        <PodSummary pod={pod} />
         <div className="mt-4 flex flex-wrap gap-x-2 gap-y-1 border-t border-wemo-border pt-3 text-sm">
           <strong>신청 {pod.applicantCount}명</strong>
           <span className="text-wemo-muted">· 최소 {pod.minParticipants}명</span>
@@ -102,31 +111,32 @@ function PodItem({ pod, href }: { pod: PodCard; href: string }) {
 }
 
 export default function PodListView({
-  nickname, region, regionInput, organizerType, pods, loading, loadingMore, hasMore, error,
+  balance, region, regionInput, organizerType, pods, loading, loadingMore, hasMore, error,
   onRegionChange, onSearch, onAllRegions, onFilter, onRetry, onMore, detailHref,
 }: PodListViewProps) {
   return (
     <main className="mx-auto min-h-dvh max-w-lg px-5 pt-5 pb-12 wrap-anywhere break-keep text-wemo-ink sm:pt-10">
-      <header className="flex items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-x-2">
         <span className="flex shrink-0 items-center gap-1 text-xl font-black">
           <Image src="/wemo_logo.svg" alt="" width={36} height={36} />
           WEMO
         </span>
-        {nickname && (
-          <span className="truncate text-sm text-wemo-muted">{nickname}님, 반가워요!</span>
+        {balance !== null && (
+          <nav aria-label="내 계정" className="-mr-2 flex items-center gap-1">
+            <WalletLink balance={balance} />
+            <Link href="/settings" aria-label="설정"
+              className="grid size-11 place-items-center rounded-full hover:bg-wemo-orange-50 focus-visible:outline-2 focus-visible:outline-wemo-orange-700">
+              <svg aria-hidden="true" className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                <path d="m10 2-.6 2.4-2 .9L5.2 4 2.8 8.1l1.9 1.7v4.4l-1.9 1.7L5.2 20l2.2-1.3 2 .9L10 22h4l.6-2.4 2-.9 2.2 1.3 2.4-4.1-1.9-1.7V9.8l1.9-1.7L18.8 4l-2.2 1.3-2-.9L14 2Z" />
+                <circle cx="12" cy="12" r="3.3" />
+              </svg>
+            </Link>
+          </nav>
         )}
       </header>
-      {nickname && (
-        <nav aria-label="내 활동" className="flex flex-wrap justify-end gap-x-4 text-sm font-bold text-wemo-primary">
-          <Link className="py-3" href="/applications">내 신청 내역</Link>
-          <Link className="py-3" href="/my-pods">내가 만든 팟</Link>
-          <Link className="py-3" href="/wallet">포인트 지갑</Link>
-          <Link className="py-3" href="/settings">설정</Link>
-        </nav>
-      )}
-      <nav aria-label="봉사팟 바로가기" className="mt-8 grid grid-cols-2 gap-4">
-        <ButtonLink href="#pod-list" variant="exploreTile">
-          <span>봉사팟<br />탐색하기</span>
+      <nav aria-label="봉사팟 바로가기" className="mt-6 grid grid-cols-2 gap-4">
+        <ButtonLink href="/applications" variant="exploreTile">
+          <span>내 팟<br />확인하기</span>
         </ButtonLink>
         <ButtonLink href="/pods/new" variant="createTile">
           <span>봉사팟<br />만들기</span>

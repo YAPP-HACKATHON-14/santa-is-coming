@@ -5,7 +5,7 @@ import { getMe, type Me } from "@/lib/api/onboarding";
 import PodListClient from "./pods/PodListClient";
 import { HomeView, WelcomeView } from "./HomeView";
 
-export default function HomeClient() {
+export default function HomeClient({ browse = false }: { browse?: boolean }) {
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [needsOnboarding, setNeedsOnboarding] = useState(false);
@@ -22,7 +22,7 @@ export default function HomeClient() {
     return () => controller.abort();
   }, []);
 
-  if (needsOnboarding) return <WelcomeView />;
+  if (needsOnboarding) return browse ? <PodListClient me={null} /> : <WelcomeView />;
   if (me) return <PodListClient me={me} />;
   return <HomeView error={error} onRetry={() => window.location.reload()} />;
 }

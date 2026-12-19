@@ -6,6 +6,6 @@ import PodListClient from "./PodListClient";
 export const metadata = { title: "봉사팟 둘러보기 · 위모" };
 
 export default async function PodsPage() {
-  if (await isLocalPodPreview()) return <PodListClient me={null} />;
-  return (await hasSessionCookie()) ? <HomeClient /> : <PodListClient me={null} />;
+  if (await isLocalPodPreview() || await hasSessionCookie()) return <HomeClient browse />;
+  return <PodListClient me={null} />;
 }
