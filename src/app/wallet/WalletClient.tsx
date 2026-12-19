@@ -8,7 +8,9 @@ import { getPod } from "@/lib/api/pods";
 import { ParticipationView, RequestState } from "../ParticipationView";
 import WalletView from "./WalletView";
 
-export default function WalletClient({ podId, createIntent }: { podId: string | null; createIntent: boolean }) {
+export default function WalletClient({ podId, createIntent, depositId }: {
+  podId: string | null; createIntent: boolean; depositId?: string | null;
+}) {
   const load = useCallback(async (signal: AbortSignal) => {
     const [me, wallet, pod] = await Promise.all([
       getMe(signal), getWallet(signal), podId ? getPod(podId, signal) : null,
@@ -72,6 +74,7 @@ export default function WalletClient({ podId, createIntent }: { podId: string | 
   return (
     <ParticipationView title="포인트 지갑" podId={podId} createIntent={createIntent}>
       <WalletView
+        settlementHref={depositId ? "/deposits/" + encodeURIComponent(depositId) : undefined}
         balance={balance} held={wallet.heldPoints} rate={wallet.pointsPerWon}
         createIntent={createIntent} podTitle={createIntent ? "개인팟 모집자 보증금" : pod?.title} shortfall={shortfall}
         applyHref={blocked || shortfall || verify ? null
