@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState, useSyncExternalStore } from "react";
 import { reset, start, type Scenario } from "@/lib/preview/state";
 
@@ -26,7 +25,7 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
   {
     title: "팟 만들기", number: "S12",
     screens: [
-      ["개인팟 작성", "/pods/new"], ["기관팟 작성", "/pods/new", "org"],
+      ["인증 전 개인팟", "/pods/new", "verify"], ["개인팟 작성", "/pods/new"], ["기관팟 작성", "/pods/new", "org"],
       ["AI 초안 완성", "/pods/new", "draft"], ["등록 잔액 부족", "/pods/new", "low"],
     ],
   },
@@ -99,7 +98,7 @@ export default function PreviewMenu() {
     <main className="mx-auto max-w-3xl px-5 pt-8 pb-14 break-keep text-wemo-ink sm:pt-12">
       <header className="mb-7">
         <div className="flex items-center gap-2 text-base font-black tracking-tight">
-          <Image src="/wemo_logo.svg" alt="" width={31} height={31} /> WEMO
+          <span className="tracking-[0.12em]">WEMO</span>
           <span className="rounded-full bg-wemo-blue-100 px-2 py-1 text-xs font-bold text-wemo-blue-900">LOCAL</span>
         </div>
         <h1 className="mt-5 text-3xl font-black tracking-tight">화면 미리보기</h1>
