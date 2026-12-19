@@ -217,7 +217,6 @@ export default function PodCreateView(props: PodCreateProps) {
       </fieldset>
       <Deposit {...props} />
       {error && <p role="alert" className="font-semibold text-wemo-primary">{error.message}</p>}
-      <Link className={secondary} href="/my-pods">내가 모집한 팟 보기</Link>
       {next && (
         <div className="space-y-3">
           <p className={note}>작성한 내용은 이 탭에 보관돼요. 돌아와서 직접 등록해 주세요.</p>
