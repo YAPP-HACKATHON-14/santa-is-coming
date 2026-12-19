@@ -55,10 +55,11 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
   {
     title: "설정과 기관 관리", number: "S13–14",
     screens: [
-      ["기관 담당자 체험하기", "/settings/organization-demo", "settings"],
-      ["기관 신청", "/settings", "settings"], ["운영자 승인 대기", "/settings", "pending"],
+      ["위시리스트 미리보기", "/settings/organization-demo", "settings"],
+      ["기관 모의 인증", "/settings", "settings"], ["기존 신청 이어서 승인", "/settings", "pending"],
       ["승인된 기관", "/settings"], ["기관 승인 관리", "/admin/organization-requests", "operator"],
       ["위시리스트 관리", "/wishlist", "wishlist"], ["기관 권한 없음", "/wishlist", "settings"],
+      ["다시 체험하기", "/settings", "ledger"],
     ],
   },
   {

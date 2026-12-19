@@ -4,6 +4,7 @@ import type { Session } from "./state";
 
 export type OrganizationPreview = {
   challenge?: Challenge & { form: OrgRequest; attempts: number };
+  verified?: Pick<OrgRequest, "name" | "neighborhood" | "address">;
   issuedAt: number[];
   pending: PendingOrg[];
   wishlist: Wishlist;
@@ -45,6 +46,23 @@ export function previewOrganization(
       return Response.json({ data: { organizationId: "o_" + crypto.randomUUID(), orgStatus: "APPROVED" } });
     }
     return;
+  }
+
+  if (method === "POST" && pathname === "/api/me/organization/demo-approval") {
+    if (me.orgStatus === "EMAIL_VERIFIED") {
+      // The "pending" example starts after verification and has no user-entered form.
+      const { name, neighborhood, address } = org.verified ?? {
+        name: "위모 나눔센터", neighborhood: me.region, address: "나눔센터 1층 교육실",
+      };
+      me.organization = { id: crypto.randomUUID(), name: "[체험] " + name, neighborhood, address };
+      me.orgStatus = "APPROVED";
+      org.wishlist = { version: 1, items: wishlist.map(item => ({ ...item, selected: false })) };
+      delete org.verified;
+    }
+    if (me.orgStatus !== "APPROVED" || !me.organization) {
+      return fail("EMAIL_NOT_VERIFIED", "기관 모의 인증을 먼저 완료해 주세요.");
+    }
+    return Response.json({ data: { organizationId: "o_" + me.organization.id, orgStatus: me.orgStatus } });
   }
 
   if (pathname === "/api/me/organization/wishlist") {
@@ -94,6 +112,8 @@ export function previewOrganization(
     return challenge.attempts >= 5 ? expired() : fail("INVALID_CODE", "인증 번호가 맞지 않아요.", 422);
   }
   me.orgStatus = "EMAIL_VERIFIED";
+  const { name, neighborhood, address } = challenge.form;
+  org.verified = { name: name.trim(), neighborhood: neighborhood.trim(), address: address.trim() };
   delete org.challenge;
   return Response.json({ data: { ...challenge.form, requestId, orgStatus: me.orgStatus } });
 }

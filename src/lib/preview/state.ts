@@ -35,7 +35,7 @@ export type Session = {
   returnedId?: string;
   quote?: Quote;
   donation?: DonationDetail;
-  lastWrite?: { key: string; body: unknown };
+  lastWrite?: { key: string; method: string; path: string; body: unknown };
 };
 
 export const neighbors: Person[] = ["겨울산책", "하얀장갑", "작은모닥불"].map((nickname, i) =>
@@ -153,10 +153,34 @@ export function reset() {
   if (saved) {
     const session = JSON.parse(saved) as Session;
     for (const pod of session.pods) sessionStorage.removeItem("wemo:donate:" + pod.id);
+    const prefix = "wimo:create:v1:" + session.me.id + ":";
+    sessionStorage.removeItem(prefix);
+    if (session.me.organization) sessionStorage.removeItem(prefix + session.me.organization.id);
   }
   sessionStorage.removeItem(key);
   sessionStorage.removeItem(draftKey);
   sessionStorage.removeItem("wemo:create:v1:" + viewer + ":");
+}
+
+// Restart changes the viewer. Unlike clearing /dev, it keeps published pods available to join.
+export function restart(session: Session) {
+  const fresh = example("welcome");
+  fresh.me.id = crypto.randomUUID();
+  fresh.me.publicId = "u_" + crypto.randomUUID();
+  fresh.me.nickname = "새로운 이웃";
+  fresh.me.pointBalance = 0;
+  fresh.ledger = [];
+  const examples = new Set(fresh.pods.map(pod => pod.id));
+  const published = session.pods.filter(pod => !examples.has(pod.id) && pod.status === "RECRUITING");
+  for (const pod of published) {
+    pod.canManageAttendance = false;
+    pod.hasApplied = false;
+    pod.myApplicationId = null;
+    pod.eligibility = "LOGIN_REQUIRED";
+  }
+  fresh.pods.unshift(...published);
+  reset();
+  save(fresh);
 }
 
 export function start(scenario: Scenario) {

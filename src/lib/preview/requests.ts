@@ -7,7 +7,7 @@ import { asCard } from "../preview-pods";
 import { previewLedger, previewProfile, record } from "./account";
 import { previewOrganization } from "./organization";
 import { previewSettlement } from "./settlement";
-import { draft, join, neighbors, read, save, type Session } from "./state";
+import { draft, join, neighbors, read, restart, save, type Session } from "./state";
 
 const cost = 20000;
 const ok = (data: unknown) => Response.json({ data });
@@ -121,17 +121,23 @@ function respond(session: Session, url: URL, method: string, input: string): Res
   const org = previewOrganization(session, url, method, input);
   if (org) return org;
   const profile = pathname.match(/^\/api\/profiles\/([^/]+)$/);
-  if (profile && method === "GET") return previewProfile(session, profile[1]);
+  if (profile && method === "GET") {
+    const id = profile[1];
+    if (me.organization && id === "o_" + me.organization.id && !pods.some(p => p.organizer.id === id)) {
+      return ok({ id, nickname: me.organization.name, profileImageUrl: null, organizerType: "ORGANIZATION",
+        bio: "", talents: [], activePods: [], completedPods: [], receivedReviews: [] });
+    }
+    return previewProfile(session, id);
+  }
   switch (method + " " + pathname) {
-    case "GET /api/me":
-      if (session.welcome && location.pathname === "/") return error("UNAUTHENTICATED", "시작하기", 401);
-      return ok(me);
+    case "GET /api/me": return ok(me);
     case "POST /api/onboarding": {
       const data: Onboarding = JSON.parse(input);
       me.region = data.region;
       me.nickname = data.nickname || me.nickname;
       me.bio = data.bio ?? me.bio;
       me.talents = data.talents ?? me.talents;
+      me.keywords = data.keywords ?? me.keywords;
       session.welcome = false;
       return ok(me);
     }
@@ -208,15 +214,34 @@ function respond(session: Session, url: URL, method: string, input: string): Res
 
 export async function previewRequest(path: string, options: RequestInit) {
   const method = options.method ?? "GET";
-  const key = new Headers(options.headers).get("Idempotency-Key");
+  const headers = new Headers(options.headers);
+  const key = headers.get("Idempotency-Key");
   if (method !== "GET") await new Promise(resolve => setTimeout(resolve, 300));
   options.signal?.throwIfAborted();
   const session = read();
-  if (key && session.lastWrite?.key === key) return Response.json(session.lastWrite.body);
-  const result = respond(session, new URL(path, location.origin), method, String(options.body ?? "{}"));
+  const url = new URL(path, location.origin);
+  const publicRead = method === "GET" && /^\/api\/(?:pods(?:\/[^/]+)?|profiles\/[^/]+)$/.test(url.pathname);
+  if (session.welcome && !publicRead && path !== "/api/onboarding") {
+    return error("UNAUTHENTICATED", "동네를 먼저 설정해 주세요.", 401);
+  }
+  if (method === "POST" && url.pathname === "/api/me/restart") {
+    if (headers.get("X-Wimo-User") !== session.me.id) {
+      return error("SESSION_CHANGED", "현재 계정이 바뀌었어요. 다시 확인해 주세요.");
+    }
+    if (options.body || url.search) return error("INVALID_FIELD", "요청 형식을 확인해 주세요.", 422);
+    restart(session);
+    return ok({ restarted: true });
+  }
+  if (method === "POST" && url.pathname === "/api/me/organization/demo-approval"
+    && (options.body || url.search || !key || !/^[A-Za-z0-9._:-]{1,128}$/.test(key))) {
+    return error("INVALID_FIELD", "요청 형식을 확인해 주세요.", 422);
+  }
+  const last = session.lastWrite;
+  if (key && last?.key === key && last.method === method && last.path === path) return Response.json(last.body);
+  const result = respond(session, url, method, String(options.body ?? "{}"));
   if (!result.ok && path === "/api/me/organization/verify") save(session);
   if (result.ok && method !== "GET") {
-    if (key) session.lastWrite = { key, body: await result.clone().json() };
+    if (key) session.lastWrite = { key, method, path, body: await result.clone().json() };
     save(session);
   }
   return result;
