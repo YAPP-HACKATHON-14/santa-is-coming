@@ -1,7 +1,8 @@
 import "server-only";
 
 import { z } from "zod";
-import { organizers, podStates } from "@/lib/api/pods";
+import { podStates } from "@/lib/api/pods";
+import { createdResult, managedResult, parseCreation, podCard } from "./pod-creation";
 import type { Json } from "./database.types";
 import { failure, isSameOrigin, privateHeaders } from "./profile";
 import { profileSession } from "./session";
@@ -32,6 +33,8 @@ const fieldMessages = {
 // Only expose the documented fields of each result, including nested private history.
 const points = z.int().nonnegative();
 const results = {
+  create: createdResult,
+  managed: managedResult,
   wallet: z.object({ data: z.object({
     pointBalance: points, heldPoints: points, pointsPerWon: points,
     participantDepositPoints: points, creatorDepositPoints: points,
@@ -40,12 +43,7 @@ const results = {
     data: z.array(z.object({
       applicationId: z.uuid(), createdAt: z.string(), canCancel: z.boolean(),
       status: z.enum(["APPLIED", "CANCELLED"]),
-      pod: z.object({
-        id: z.uuid(), title: z.string(), startsAt: z.string(), neighborhood: z.string(),
-        organizerType: z.enum(organizers), status: z.enum(podStates), recruitDeadline: z.string(),
-        applicantCount: z.int(), minParticipants: z.int(), remainingSeats: z.int().nullable(),
-        hasApplied: z.boolean(),
-      }),
+      pod: podCard,
       deposit: z.object({
         id: z.uuid(), podId: z.uuid(), role: z.literal("PARTICIPANT"), amount: points,
         status: z.enum(["HELD", "RETURNABLE", "RETURNED", "DONATED", "FORFEITED"]),
@@ -68,6 +66,8 @@ type Action = keyof typeof results;
 const errors = new Map<string, [number, string]>([
   ["UNAUTHENTICATED", [401, "로그인 정보를 확인할 수 없어요. 다시 접속해 주세요."]],
   ["FORBIDDEN", [403, "이 요청을 처리할 권한이 없어요."]],
+  ["ORG_NOT_APPROVED", [403, "승인된 기관 담당자만 기관팟을 만들 수 있어요."]],
+  ["DEADLINE_PASSED", [409, "봉사 시작 5일 전에 모집이 마감돼요. 더 늦은 날짜를 선택해 주세요."]],
   ["AGE_RESTRICTED", [403, "이 봉사팟의 연령 조건에 맞지 않아요."]],
   ["PROFILE_INCOMPLETE", [404, "동네를 먼저 선택해 주세요."]],
   ["NOT_FOUND", [404, "봉사팟을 찾을 수 없어요."]],
@@ -99,8 +99,9 @@ function rejected(code: string, shortfallPoints?: number) {
 
 async function parseInput(request: Request, action: Action, podId?: string): Promise<Json | Response> {
   const query = new URL(request.url).searchParams;
-  if (action === "applications") {
-    const parsed = page.safeParse(Object.fromEntries(query));
+  if (action === "applications" || action === "managed") {
+    const schema = action === "managed" ? page.extend({ status: z.enum(podStates).optional() }) : page;
+    const parsed = schema.safeParse(Object.fromEntries(query));
     if (!parsed.success || new Set(query.keys()).size !== query.size) return rejected("INVALID_FIELD");
     return parsed.data;
   }
@@ -116,6 +117,7 @@ async function parseInput(request: Request, action: Action, podId?: string): Pro
   if (request.headers.get("content-type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return failure(400, "BAD_REQUEST", "JSON으로 보내 주세요.");
   }
+  if (action === "create") return parseCreation(request);
   let raw: unknown;
   try {
     raw = await request.json();
@@ -137,16 +139,19 @@ export async function participation(request: Request, action: Action, podId?: st
     if (session.failure === 429) return rejected("RATE_LIMITED");
     if (session.failure) return unavailable();
 
-    const read = action === "wallet" || action === "applications";
+    const read = action === "wallet" || action === "applications" || action === "managed";
     const key = read ? undefined : request.headers.get("idempotency-key") ?? "";
     if (!read && !/^[A-Za-z0-9._:-]{1,128}$/.test(key ?? "")) {
       return failure(422, "INVALID_FIELD", "요청 키를 확인해 주세요.", "Idempotency-Key");
     }
     const input = await parseInput(request, action, podId);
     if (input instanceof Response) return input;
-    const { data, error } = await session.db.rpc("participation", {
-      p_action: action, p_key: key, p_input: input,
-    }).abortSignal(AbortSignal.timeout(6000));
+    const rpc = action === "create"
+      ? session.db.rpc("create_pod", { p_input: input, p_key: key ?? "" })
+      : action === "managed"
+        ? session.db.rpc("managed_pods", { p_query: input })
+        : session.db.rpc("participation", { p_action: action, p_key: key, p_input: input });
+    const { data, error } = await rpc.abortSignal(AbortSignal.timeout(6000));
     if (error) return unavailable();
 
     const failed = rpcError.safeParse(data);

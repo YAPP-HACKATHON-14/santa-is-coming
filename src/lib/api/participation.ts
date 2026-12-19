@@ -27,7 +27,7 @@ export type Application = {
 export type RequestError = ApiError & { shortfallPoints?: number };
 export type Result<T> = { data: T; nextCursor?: string | null } | { error: RequestError };
 
-async function request<T>(url: string, options: RequestInit): Promise<Result<T>> {
+export async function request<T>(url: string, options: RequestInit): Promise<Result<T>> {
   try {
     const response = await fetch(url, { cache: "no-store", ...options });
     const body = await response.json();

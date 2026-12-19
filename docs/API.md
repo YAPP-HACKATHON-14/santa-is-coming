@@ -2,7 +2,7 @@
 
 [제품 요구사항](../PRD.md) · [화면과 상태 전이](../SPEC.md) · [미확정 사항](#미확정-사항) · [가상 응답 실행](#가상-응답-실행)
 
-> **서비스 API 34개 중 10개 구현** · [S1 프로필 2개](#a-온보딩과-프로필), [S2·S3 팟 탐색 2개](#b-팟-탐색), [S3~S6 지원과 포인트 6개](#d-지원과-포인트)를 지원한다. 상태 확인 2개는 별도다. 신청 취소를 포함한 나머지 서비스 API 24개는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
+> **서비스 API 34개 중 13개 구현** · [S1 프로필 2개](#a-온보딩과-프로필), [S2·S3 팟 탐색 2개](#b-팟-탐색), [S3~S6 지원과 포인트 6개](#d-지원과-포인트), [S12 AI 초안·등록](#c-팟-생성)과 [담당 팟 조회](#b-팟-탐색)를 지원한다. 상태 확인 2개는 별도다. 신청 취소를 포함한 나머지 서비스 API 21개는 초안이다. TBD 표시는 PM 정책(P1~P7)과 연동 세부 사항(T1~T6) 중 결정이 필요한 부분을 가리킨다.
 
 ## 화면별 찾기
 
@@ -112,7 +112,7 @@ type PublicProfile = Person & {
 
 ## B 팟 탐색
 
-**S2 · S3 조회 구현** · `GET /api/pods`와 `GET /api/pods/{podId}`를 지원한다. 신청·예치는 [D 지원과 포인트](#d-지원과-포인트)에서 다룬다. `GET /api/me/pods`는 초안이다. [호출 함수와 타입](../src/lib/api/pods.ts)을 화면에서 사용한다. **TBD P1·P3·T2**가 영향을 준다.
+**S2 · S3 조회 구현** · `GET /api/pods`와 `GET /api/pods/{podId}`를 지원한다. 신청·예치는 [D 지원과 포인트](#d-지원과-포인트)에서 다룬다. `GET /api/me/pods`는 [모집 내역](../src/lib/api/pod-creation.ts)에 연결했다. [호출 함수와 타입](../src/lib/api/pods.ts)을 화면에서 사용한다. **TBD P1·P3·T2**가 영향을 준다.
 
 | 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
 | --- | --- | --- | --- | --- |
@@ -150,19 +150,19 @@ type ManagedPod = { pod: PodCard; deposit: Deposit | null; canManageAttendance: 
 - `applicantCount`는 유효 신청 수다. `minParticipants`는 모집 마감일에 쓰는 기준이다. 상한을 두지 않으면 `maxParticipants`와 `remainingSeats`는 `null`이다. 상한이 있을 때만 잔여석과 `FULL`을 쓴다. 최소 인원 도달은 모집 종료를 뜻하지 않는다.
 - 비로그인은 `hasApplied=false`, `myApplicationId=null`, `canManageAttendance=false`다. 개인화 값은 요청마다 판정한다. 지원 불가 사유는 개인 나이를 노출하지 않는다. 마감·정원·기존 신청·모집자에 해당하지 않으면 비로그인은 `LOGIN_REQUIRED`, 모의 본인인증 전에는 `NEEDS_VERIFICATION`이다. 인증 후 연령 조건을 통과하면 `AVAILABLE`, 충족하지 못하면 `AGE_RESTRICTED`다. 잔액은 지갑에서 확인한다.
 - 유효한 내 신청이 있으면 `hasApplied=true`와 `ALREADY_APPLIED`를 정원·마감 안내보다 우선해 표시한다. 팟 자체의 성사·취소 상태는 따로 보여 준다.
-- **초안** · `GET /api/me/pods`는 내가 모집하거나 담당하는 팟을 모든 상태에서 최신 생성순으로 찾는다. S8으로 다시 들어갈 때 사용한다. 모집자 예치가 면제된 기관은 `deposit=null`이다. 담당 팟이 없으면 빈 배열이다.
+- **S12 구현** · `GET /api/me/pods`는 본인이 등록한 팟을 최신 생성순으로 찾는다. 기관팟은 등록 당시 승인이 지금도 유효해야 한다. `status`를 생략하면 모든 상태를 조회한다. `cursor`는 이전 페이지의 마지막 팟 UUID다. 모집자 예치가 면제된 기관은 `deposit=null`이다. 담당 팟이 없으면 빈 배열이다.
 
 ## C 팟 생성
 
-**S12** 개인과 기관이 같은 입력창과 생성 버튼을 쓴다. AI는 선택 사항이다. 서버에서 개인·기관 모두 `gpt-6-luna`를 사용하기로 했다. **TBD P1·P7·T2·T3·T4**를 확인한다.
+**S12 구현** · 개인·승인 기관이 같은 입력창을 쓴다. AI는 선택 사항이다. [화면 호출 함수](../src/lib/api/pod-creation.ts)와 [등록 검증](../src/lib/supabase/pod-creation.ts)을 참고한다. **P1·P7·T2·T3**의 시연 기준은 아래와 같다.
 
 | 메서드와 경로 | 접근 | 입력 | 성공 | 주요 실패 |
 | --- | --- | --- | --- | --- |
-| `POST /api/pods/draft` | 본인 | `DraftInput` | 200 `Draft` | 422 `NEEDS_INPUT`, 422 `DRAFT_REFUSED`, 502 `DRAFT_INVALID`, 503 `AI_UNAVAILABLE`, 504 `AI_TIMEOUT` |
+| `POST /api/pods/draft` | 본인 | `DraftInput` | 200 `Draft` | 403 `ORG_NOT_APPROVED`, 422 `NEEDS_INPUT`, 422 `DRAFT_REFUSED`, 502 `DRAFT_INVALID`, 503 `AI_UNAVAILABLE`, 504 `AI_TIMEOUT` |
 | `POST /api/pods` ★ | 본인 | `CreatePod` | 201 `CreatedPod` | 403 `ORG_NOT_APPROVED`, 409 `DEADLINE_PASSED`, 422 `INVALID_FIELD`, D의 인증·잔액 오류 |
 
 ```typescript
-type DraftInput = { brief: string; minParticipants?: number; targetInfo?: string; safetyNotice?: string }
+type DraftInput = { organizerType?: Organizer; brief: string; minParticipants?: number; targetInfo?: string; safetyNotice?: string }
 type Draft = { title: string; description: string }
 type CreatePod = Draft & {
   startsAt: Instant; minParticipants: number; maxParticipants?: number; ageLimit?: AgeLimit
@@ -177,6 +177,13 @@ type CreatedPod = { pod: PodDetail; deposit: Deposit | null; pointBalance: Point
 2. **검토** · 성공하면 기존 제목·소개만 채운다. 기관의 안전 안내 원문과 날짜·장소·인원은 유지한다. 입력 보완은 질문 하나를 보여 준다. 거절·불완전한 출력·장애·시간 초과에는 작성 중인 내용을 보존하고 직접 입력과 재시도를 허용한다. 초안으로 팟을 게시하거나 보증금을 예치하지 않는다.
 3. **등록** · 모집자가 직접 제출한다. 봉사일은 하루, 최소 인원은 1 이상이다. 상한을 사용하면 최소 인원 이상이어야 한다. 연령 제한 생략 시 `NONE`, 제한을 두면 사유 필수, 범위는 `min ≤ max`다. 마감일은 서버가 계산한다.
 4. **주체 확인** · 개인은 직접 장소를 입력하고 S4 확인 후 모집자 예치와 등록을 함께 처리한다. 기관은 승인·소속을 확인하고 기관 위치를 사용한다. 대상 유형·가구 수 등은 `targetInfo`에 넣는다. 기관이 모집하면 예치가 면제돼 `deposit=null`이다. 요청의 `organizerType`만으로 기관 권한을 주지 않는다.
+
+**입력 제한과 재시도**
+
+- 초안은 `organizerType` 생략 시 `INDIVIDUAL`이다. `brief`는 1~500자다. `minParticipants`는 선택이며, `targetInfo`와 `safetyNotice`는 승인된 기관만 보낼 수 있다. 이름·연락처·주소 등 일부 패턴을 차단하지만 자유 입력에서 개인정보를 모두 식별할 수는 없다. 개인 정보는 입력하지 않는다.
+- [서버 호출](../src/lib/ai/pod-draft.ts)은 `gpt-6-luna`와 [고정 프롬프트 v2](../src/lib/ai/pod-prompt.ts)를 사용한다. 모델의 `DRAFT`는 제목·소개로, `NEEDS_INPUT`은 422와 질문으로 변환한다. 모델 호출 제한 시간은 12초다. 실행 인스턴스별로 사용자당 동시에 1건, 분당 8건, 전체 분당 60건을 초과하면 429다. 다시 쓰기도 매번 현재 입력만 보낸다.
+- 등록은 제목 1~80자, 소개 1~2,000자, 인원 1~1,000명, 동네 1~40자, 장소 1~200자, 나이 0~120세, 사유 1~200자다. 기관은 대상 1~500자, 안전 안내 1~1,000자와 위시리스트 연결 여부를 입력한다. 시작 시각은 시간대가 포함된 ISO 8601이다. JSON 본문은 초안 16 KiB, 등록 32 KiB까지 받는다.
+- 등록만 `Idempotency-Key`가 필요하다. 키는 영문·숫자와 `._:-` 조합으로 1~128자다. 팟과 개인 모집자 예치·차감·원장을 한 트랜잭션으로 처리한다. 다른 키는 별도 팟 등록이므로 응답을 잃었을 때 같은 키로 재전송한다. 상세와 잔액은 최초 처리 시점의 값이며 최신 상태는 다시 조회한다.
 
 **초안 요청 → 200 응답 예시**
 
@@ -428,7 +435,7 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 
 ## I 시간에 따른 처리
 
-**현재 구현** · `recruitDeadline`이 지나면 신청을 막는다. 해당 팟의 예치자가 이후 `GET /api/me`, `GET /api/me/wallet`, `GET /api/me/applications` 중 하나를 호출하면 DB가 최소 인원을 판정한다. 마감과 첫 조회 사이에는 판정이 지연될 수 있다. 팟 목록·상세 조회만으로는 처리되지 않는다. 사용자가 직접 결과나 처리 시각을 지정할 수 없다.
+**현재 구현** · `recruitDeadline`이 지나면 신청을 막는다. 해당 팟의 예치자 또는 모집자가 이후 `GET /api/me`, `GET /api/me/wallet`, `GET /api/me/applications`, `GET /api/me/pods` 중 하나를 호출하면 DB가 최소 인원을 판정한다. 마감과 첫 조회 사이에는 판정이 지연될 수 있다. 팟 목록·상세 조회만으로는 처리되지 않는다. 사용자가 직접 결과나 처리 시각을 지정할 수 없다.
 
 **후속 범위** · 팟 방 조회, 출석과 자동 참석은 미구현이다. 별도의 주기적 처리와 정확한 기준 시각은 T2·T5에서 정한다.
 
@@ -459,10 +466,10 @@ type Wishlist = { version: number; items: (Item & { selected: boolean })[] }
 | 번호 | 범위 | 현재 제안 또는 미정인 값 |
 | --- | --- | --- |
 | T1 | S1 사진 | 사진 저장·업로드 방식과 허용 형식은 미확정이다. |
-| T2 | 모집·시간 | 봉사일 하루와 D-5 기준을 사용한다. 시작 시각 필수 여부, 정확한 마감·출석 기한의 시각, 마감 이후 등록 처리 방식은 미정이다. |
+| T2 | 모집·시간 | 시연은 한국 시간 시작 일시를 필수로 받고 120시간 전에 마감한다. 마감 후 등록을 거절한다. 출석 기한 등 최종 정책은 미정이다. |
 | T3 | 포인트 | 시연 기본값은 20,000P와 1원당 1P다. 개인 모집자 동액은 가정이다. 수수료·환불 한도·견적 유효 시간도 정해야 한다. |
-| T4 | AI | 개인·기관 공통 모델은 결정됐다. 프롬프트, 재생성에 필요한 입력, 오류 규격과 호출 제한은 미정이다. |
-| T5 | 팟 기한 처리 | 마감은 현재 예치자의 조회 시 처리한다. 주기적 처리와 자동 출석 방식은 미정이다. |
+| T4 | AI | 모델·프롬프트·오류 규격·현재 호출 제한은 C에 반영했다. 이전 초안을 모델에 함께 보내는 재생성은 미적용이다. |
+| T5 | 팟 기한 처리 | 마감은 현재 예치자 또는 모집자의 조회 시 처리한다. 주기적 처리와 자동 출석 방식은 미정이다. |
 | T6 | 기관 | 이메일 발송·코드 확인 방식, 운영자 승인 화면 또는 시연용 승인 데이터 사용 여부는 미정이다. |
 
 ### 합의에서 운영까지
