@@ -19,7 +19,7 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
     title: "신청과 보증금", number: "S4–6",
     screens: [
       ["본인인증", "/verify?podId=:id", "verify"], ["신청 가능", "/pods/:id/apply"],
-      ["잔액 부족", "/pods/:id/apply", "low"], ["신청 완료", "/pods/:id", "applied"],
+      ["잔액 부족", "/pods/:id/apply", "low"], ["신청 완료", "/pods/:id?applied=1", "applied"],
       ["지갑 · 충전과 환불", "/wallet"], ["충전 후 신청", "/wallet?podId=:id", "low"],
     ],
   },
@@ -27,7 +27,7 @@ const groups: { title: string; number: string; screens: Screen[] }[] = [
     title: "팟 만들기", number: "S12",
     screens: [
       ["인증 전 개인팟", "/pods/new", "verify"], ["개인팟 작성", "/pods/new"], ["기관팟 작성", "/pods/new", "org"],
-      ["AI 초안 완성", "/pods/new", "draft"], ["등록 잔액 부족", "/pods/new", "low"],
+      ["AI 초안 완성", "/pods/new", "draft"], ["등록 잔액 부족", "/pods/new", "low"], ["작성 중 충전", "/wallet?intent=create", "low"],
     ],
   },
   {
