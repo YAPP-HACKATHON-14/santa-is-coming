@@ -47,7 +47,7 @@ npm run dev
 
 | 화면과 경로 | 디자인 파일 | 유지할 동작 |
 | --- | --- | --- |
-| S4 `/verify?podId=…` | [VerifyView](./src/app/verify/VerifyView.tsx) | `name`·`birthDate`, `onNameChange`·`onDateChange`·`onSubmit`을 연결합니다. 이미 인증했으면 팟 신청 확인으로, 팟 ID 없이 들어왔으면 지갑으로 갑니다. |
+| S4 `/verify?podId=…` | [VerifyView](./src/app/verify/VerifyView.tsx) | `name`·`birthDate`, `onNameChange`·`onDateChange`·`onSubmit`을 연결합니다. 이미 인증했으면 팟 신청 확인으로, `intent=create`이면 작성 또는 충전 화면으로, 그 외에는 지갑으로 갑니다. |
 | S5 `/wallet?podId=…` | [WalletView](./src/app/wallet/WalletView.tsx) | `balance`·`held`·`shortfall`을 구분합니다. `onModeChange`·`onAmountChange`·`onSubmit`, `verifyHref`·`applyHref`·`blockedReason`에 따른 이동과 차단을 유지하세요. |
 | S6 `/pods/[podId]/apply` | [ApplyView](./src/app/pods/%5BpodId%5D/apply/ApplyView.tsx) | `pod.depositPoints`와 `balance`를 비교한 결과를 표시합니다. `nextHref`가 있으면 `nextLabel` 링크를, 없으면 `onApply` 버튼을 사용하세요. |
 | [내 신청 내역](http://localhost:3000/applications) | [ApplicationsView](./src/app/applications/ApplicationsView.tsx) | `items`에서 팟 상태와 예치 상태를 함께 보여 줍니다. 빈 목록, 상세 링크, `hasMore`·`onMore`를 유지하세요. 자진 취소는 미지원입니다. |
@@ -57,7 +57,21 @@ npm run dev
 1. 온보딩을 마치고 내 신청 내역의 빈 상태를 확인하세요. 연령 제한이 없는 모집 중 팟에서 신청을 시작하고 S4에 제공된 가상 정보로 인증합니다.
 2. S6에서 부족분을 확인하고 S5로 이동합니다. 0원은 제출되지 않아야 합니다. 부족분을 모의 충전하면 ‘신청 계속하기’가 표시됩니다. 환불 요청은 기록만 남고 잔액을 바꾸지 않습니다.
 3. S6에서 보증금을 맡기고 신청합니다. 두 번 눌러도 신청은 한 건입니다. 상세의 ‘신청 완료 · 성사 대기’와 잔액, 내 신청 내역의 ‘예치 중’을 확인하세요.
-4. 마감 후 해당 팟 예치자가 지갑·내 정보·내 신청 중 하나를 조회하면 DB가 성사를 판정합니다. 미달이면 내 신청에 모집 취소와 반환 완료가 표시됩니다. 성사된 팟의 방은 후속 범위입니다.
+4. 마감 후 해당 팟의 예치자나 모집자가 지갑·내 정보·내 신청·내가 만든 팟 중 하나를 조회하면 DB가 성사를 판정합니다. 미달이면 내 신청에 모집 취소와 반환 완료가 표시됩니다. 성사된 팟의 방은 후속 범위입니다.
+
+## S12 프론트 인계
+
+팟 목록에서 **AI로 봉사팟 만들기**를 누르면 [작성 화면](http://localhost:3000/pods/new)으로 이동합니다. 서버에서만 `OPENAI_API_KEY`를 읽습니다. 키가 없으면 직접 작성과 등록은 그대로 사용할 수 있습니다. 실제 사용자 개인정보나 연락처를 입력하지 마세요.
+
+| 경로 | 디자인 파일 | 유지할 동작 |
+| --- | --- | --- |
+| `/pods/new` | [PodCreateView](./src/app/pods/new/PodCreateView.tsx) | [작성 훅](./src/hooks/usePodCreate.ts)의 `form`, `onChange`, `onGenerate`, `onSubmit`을 연결합니다. AI는 제목과 소개만 채웁니다. 보완 질문, 생성 실패 때의 수동 입력, 이전 글 복원, 기관 승인 여부, 마감 안내와 예치액을 유지하세요. |
+| `/verify?intent=create` · `/wallet?intent=create` | [VerifyView](./src/app/verify/VerifyView.tsx) · [WalletView](./src/app/wallet/WalletView.tsx) | 작성한 탭에서 인증·충전 후 작성 화면으로 돌아갑니다. 충전만으로 등록하지 않습니다. |
+| `/my-pods` | [ManagedPodsView](./src/app/my-pods/ManagedPodsView.tsx) | [내가 만든 팟](http://localhost:3000/my-pods)에서 개인 모집자 예치 또는 기관 면제, 상태, 상세 링크와 `onMore`를 유지합니다. 참여자로 신청한 내역은 `/applications`에서 봅니다. |
+
+1. **초안** · “크리스마스에 4명”으로 질문을 확인하고 “성수동 공원 플로깅, 4명, 2시간”으로 제목과 소개를 생성합니다. AI 글을 고치거나 직접 작성합니다.
+2. **등록** · 봉사 일시를 5일보다 뒤로 선택합니다. 인증과 충전 후에도 제목·장소가 유지되는지 확인합니다. 등록은 별도 버튼으로만 실행합니다. `busy`나 `retrying`일 때 수정과 생성은 잠급니다. 응답을 받지 못하면 동일 요청으로 재시도합니다.
+3. **결과** · 등록 직후 상세와 내가 만든 팟을 확인합니다. 테스트 DB에서 [등록·예치 SQL 테스트](./tests/pod-creation.sql)는 시연 데이터가 필요하며 종료 시 롤백합니다. [HTTP 테스트](./tests/pod-creation.test.mjs)는 `POD_CREATION_TEST_ORIGIN`을 지정하고 실행합니다. `POD_CREATION_TEST_SESSION=1`은 별도 익명 테스트 계정을 생성하며 `POD_CREATION_TEST_LIVE_AI=1`도 설정하면 모델을 한 번 호출합니다.
 
 ## 개발 시작점
 
@@ -90,6 +104,8 @@ Tailwind는 Turbopack에 연결되어 있습니다. JSX의 `className`에 필요
 - SQL 변경은 [supabase/migrations](./supabase/migrations)에 기록하세요. 새 테이블은 접근 권한과 RLS 정책을 함께 검토하고, 스키마 변경 후 [DB 타입](./src/lib/supabase/database.types.ts)을 다시 생성하세요.
 
 S1~S6에서는 `profiles`와 비공개 테이블 8개(누적 9개), `read_pods`와 `participation` 함수를 사용합니다. `GET /api/me`와 온보딩 저장도 `participation`이 필요합니다. 별도 테스트 DB에서만 [시연 SQL](./supabase/fixtures/preview_pods.sql)의 두 자리표시자를 서로 다른 테스트 프로필 ID로 바꾸고 실행하세요. 이어서 [권한 검증 SQL](./tests/pod-access.sql)을 통째로 실행하면 임시 신청을 롤백합니다. 실제 ID를 파일에 저장하거나 커밋하지 마세요.
+
+S12는 기존 9개 테이블과 [팟 생성 마이그레이션](./supabase/migrations/20261219053914_create_and_manage_pods.sql)의 `can_draft_as_org`, `create_pod`, `managed_pods` 함수를 사용합니다. [요청·응답](./docs/API.md#c-팟-생성)을 참고하세요.
 
 `main`에 푸시하면 [GitHub Actions](./.github/workflows/deploy.yml)가 [운영 사이트](https://wimo-yapp14.vercel.app)에 앱을 배포합니다. DB 마이그레이션은 별도로 적용하세요. 운영 환경 변수는 Vercel 프로젝트의 Production에 설정합니다.
 
