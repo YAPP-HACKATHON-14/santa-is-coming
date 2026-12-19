@@ -70,7 +70,21 @@ USE_MOCK_DATA=true
 1. 온보딩을 마치고 내 신청 내역의 빈 상태를 확인하세요. 연령 제한이 없는 모집 중 팟에서 신청을 시작하고 S4에 제공된 가상 정보로 인증합니다.
 2. S6에서 부족분을 확인하고 S5로 이동합니다. 0원은 제출되지 않아야 합니다. 부족분을 모의 충전하면 ‘신청 계속하기’가 표시됩니다. 환불 요청은 기록만 남고 잔액을 바꾸지 않습니다.
 3. S6에서 보증금을 맡기고 신청합니다. 두 번 눌러도 신청은 한 건입니다. 상세의 ‘신청 완료 · 성사 대기’와 잔액, 내 신청 내역의 ‘예치 중’을 확인하세요.
-4. 마감 후 해당 팟의 예치자나 모집자가 지갑·내 정보·내 신청·내가 만든 팟 중 하나를 조회하면 DB가 성사를 판정합니다. 미달이면 내 신청에 모집 취소와 반환 완료가 표시됩니다. 성사된 팟의 방은 후속 범위입니다.
+4. 마감 후 해당 팟의 예치자나 모집자가 지갑·내 정보·내 신청·내가 만든 팟 중 하나를 조회하면 DB가 성사를 판정합니다. 미달이면 내 신청에 모집 취소와 반환 완료가 표시됩니다. 성사된 팟은 ‘팟 방 들어가기’로 이어집니다.
+
+## S7~S9 프론트 인계
+
+팟 상세와 [내 신청 내역](http://localhost:3000/applications)·[내가 만든 팟](http://localhost:3000/my-pods)에서 상태에 따라 이동합니다. 디자인은 아래 View 세 파일에서 이어갈 수 있습니다. [API 호출 함수](./src/lib/api/pod-activity.ts)와 [중복 제출 방지 훅](./src/hooks/usePodActivityWrite.ts)은 그대로 사용하세요.
+
+| 경로 | 디자인 파일 | 유지할 동작 |
+| --- | --- | --- |
+| `/pods/{podId}/room` | [RoomView](./src/app/pods/%5BpodId%5D/room/RoomView.tsx) | 성사된 팟의 참여자·담당자에게 `room`의 일시·장소·명단을 표시합니다. 채팅은 없습니다. 봉사 다음 날부터 닫힌 방의 출석 링크를 유지합니다. |
+| `/pods/{podId}/attendance` | [AttendanceView](./src/app/pods/%5BpodId%5D/attendance/AttendanceView.tsx) | 담당자는 `sheet`에서 전원을 선택하고 확인 후 제출합니다. `onChoose`, `onSave`, `onBack`, `onRefresh`와 불참 시 보증금 경고를 유지하세요. 참여자는 `mine`으로 본인 결과만 확인하고 참석한 경우에만 후기로 이동합니다. |
+| `/pods/{podId}/review` | [ReviewView](./src/app/pods/%5BpodId%5D/review/ReviewView.tsx) | `body` 1~500자와 `onChange`, `onSave`, `onRefresh`를 연결합니다. 한 번 등록한 후기는 다시 열어도 읽기 전용입니다. 기관 위시리스트는 안내까지만 제공합니다. |
+
+- 테스트용 팟에서 마감 후 성사 → 봉사 다음 날 0시(한국 시간) → 출석 대기 → 담당자 제출 → 참여자 후기 순서로 확인합니다. 7일간 미제출이면 다음 관련 요청에서 자동 참석으로 처리합니다. 시간과 역할은 DB에서 확인합니다.
+- 출석표 누락·중복과 오래된 버전은 거절합니다. `busy`나 `retrying`이면 입력을 잠그고, 통신 실패 시 같은 내용과 키로 재시도합니다. 출석 정정과 반환 제한은 [개발 명세](./SPEC.md)를 참고하세요.
+- 별도 테스트 DB에서 [SQL 검증](./tests/pod-activity.sql)을 실행하면 출석·후기 시나리오를 확인하고 롤백합니다. `ACTIVITY_TEST_ORIGIN=http://localhost:3000 node --test tests/pod-activity.test.mjs`는 비로그인 접근을 검사합니다. `ACTIVITY_TEST_POD_ID`에 테스트 팟 UUID도 지정하면 새 익명 테스트 계정 하나로 비참여자 접근 차단을 검사합니다.
 
 ## S12 프론트 인계
 
@@ -119,6 +133,8 @@ Tailwind는 Turbopack에 연결되어 있습니다. JSX의 `className`에 필요
 S1~S6에서는 `profiles`와 비공개 테이블 8개(누적 9개), `read_pods`와 `participation` 함수를 사용합니다. `GET /api/me`와 온보딩 저장도 `participation`이 필요합니다. 별도 테스트 DB에서만 [시연 SQL](./supabase/fixtures/preview_pods.sql)의 두 자리표시자를 서로 다른 테스트 프로필 ID로 바꾸고 실행하세요. 이어서 [권한 검증 SQL](./tests/pod-access.sql)을 통째로 실행하면 임시 신청을 롤백합니다. 실제 ID를 파일에 저장하거나 커밋하지 마세요.
 
 S12는 기존 9개 테이블과 [팟 생성 마이그레이션](./supabase/migrations/20261219053914_create_and_manage_pods.sql)의 `can_draft_as_org`, `create_pod`, `managed_pods` 함수를 사용합니다. [요청·응답](./docs/API.md#c-팟-생성)을 참고하세요.
+
+S7~S9는 [출석·후기 마이그레이션](./supabase/migrations/20261219055126_pod_room_attendance_reviews.sql)의 `pod_activity` 함수와 `private.attendance_events`를 사용합니다. 테이블은 누적 10개입니다. 후기는 기존 신청에 저장합니다.
 
 `main`에 푸시하면 [GitHub Actions](./.github/workflows/deploy.yml)가 [운영 사이트](https://wimo-yapp14.vercel.app)에 앱을 배포합니다. DB 마이그레이션은 별도로 적용하세요. 운영 환경 변수는 Vercel 프로젝트의 Production에 설정합니다.
 

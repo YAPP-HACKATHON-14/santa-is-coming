@@ -4,7 +4,7 @@
 
 [제품 요구사항 17개](./PRD.md) · [화면별 API 현황](./docs/API.md) · [개발 및 보안 지침](./AGENTS.md)
 
-**현재 구현**은 S1 동네·텍스트 프로필 저장과 복원, S2 목록·필터, S3 상세와 신청, S4 모의 본인인증, S5 가상 충전·환불 요청, S6 참여자·개인 모집자 예치, S12 AI 초안과 직접 등록, 신청·모집 내역과 마감 판정이다. 사진 업로드, 자진 취소와 S7~S11·S13~S16은 후속 범위다. 화면 번호는 PM 명세를 따른다. **팀 결정**은 PM 원본에 추가하거나 구체화한 내용이고, **PM 기준**은 기획 문서의 요구사항이다. **제안·임시값**은 합의 전에 고정하지 않는다.
+**현재 구현**은 S1 동네·텍스트 프로필 저장과 복원, S2 목록·필터, S3 상세와 신청, S4 모의 본인인증, S5 가상 충전·환불 요청, S6 참여자·개인 모집자 예치, S7 팟 방, S8 출석 확인, S9 후기 등록, S12 AI 초안과 직접 등록, 신청·모집 내역과 마감 판정이다. 사진 업로드, 자진 취소와 S10~S11·S13~S16은 후속 범위다. 화면 번호는 PM 명세를 따른다. **팀 결정**은 PM 원본에 추가하거나 구체화한 내용이고, **PM 기준**은 기획 문서의 요구사항이다. **제안·임시값**은 합의 전에 고정하지 않는다.
 
 ## 팀 결정과 진행 방향
 
@@ -73,9 +73,9 @@ PM 기준을 따르되 위 결정을 반영했다. [PM 확인 사항](#pm-확인
 
 ## 데이터와 권한
 
-S1의 [profiles](./supabase/migrations/20261219045151_create_profiles.sql)는 `auth.users.id`와 1:1로 연결한다. 소유자는 서버가 검증한 세션으로 정하고 본인만 접근한다. S12를 포함한 현재 DB는 `profiles`, `accounts`, `organizations`, `organization_access`, `pods`, `applications`, `deposits`, `point_ledger`, `write_requests` 9개다. [마이그레이션](./supabase/migrations)을 참고한다.
+S1의 [profiles](./supabase/migrations/20261219045151_create_profiles.sql)는 `auth.users.id`와 1:1로 연결한다. 소유자는 서버가 검증한 세션으로 정하고 본인만 접근한다. S12를 포함한 현재 DB는 `profiles`, `accounts`, `organizations`, `organization_access`, `pods`, `applications`, `deposits`, `point_ledger`, `write_requests`, `attendance_events` 10개다. [마이그레이션](./supabase/migrations)을 참고한다.
 
-**DB 설계** · [S7 팟 방 조회](./docs/API.md#e-팟-방과-출석)는 `pods`의 일시·장소, `applications`의 유효 신청과 `accounts`의 공개 프로필을 조합한다. 방 전용 테이블은 만들지 않는다. 이후 출석 이력에 `attendance_events`, 기부·증빙에 `items`와 `donation_orders`를 추가하면 총 12개다.
+**DB 설계** · [S7 팟 방 조회](./docs/API.md#e-팟-방과-출석)는 `pods`의 일시·장소, `applications`의 유효 신청과 `accounts`의 공개 프로필을 조합한다. 방 전용 테이블은 만들지 않는다. 출석 이력은 `attendance_events`에 신청별·출석표 버전별로 추가하고 후기는 `applications`의 `review_id`, `review_body`, `reviewed_at`에 저장한다. 기부·증빙에 `items`와 `donation_orders`를 추가하면 총 12개다.
 
 아래 이름은 PM 명세의 개념 모델이다. 실제 DB 테이블과 API 필드는 구현할 때 [API 문서](./docs/API.md)와 마이그레이션에 맞춘다.
 
@@ -95,7 +95,11 @@ S1의 [profiles](./supabase/migrations/20261219045151_create_profiles.sql)는 `a
 
 **PM 기준** · 봉사 5일 전 모집 마감 시점에 최소 인원을 판정한다. 그 전에 최소 인원을 채워도 곧바로 마감하지 않는다. 마감 이후에는 판정 전에도 새 신청을 거절한다.
 
-**현재 구현** · 마감 후 해당 팟의 예치자 또는 모집자가 `GET /api/me`, `GET /api/me/wallet`, `GET /api/me/applications`, `GET /api/me/pods` 중 하나를 호출할 때 DB에서 판정한다. 조회가 늦어지면 성사·취소와 미달 반환도 늦어진다. 팟 방 조회와 봉사일 이후 처리는 구현 전이다.
+**현재 구현** · 마감 후 해당 팟의 예치자 또는 모집자가 `GET /api/me`, `GET /api/me/wallet`, `GET /api/me/applications`, `GET /api/me/pods` 또는 S7~S9 API를 호출할 때 DB에서 판정한다. 별도 스케줄러가 없어 다음 요청까지 상태 반영이 늦어질 수 있다.
+
+- 시연에서는 봉사일 다음 날 한국 시간 0시부터 출석표가 열린다. 7일간 미제출이면 전원 자동 참석으로 기록한다. 첫 제출은 유효 신청자 전원에 대해 한 번만 받고, 이후 정정에는 최신 버전이 필요하다.
+- 참석자의 보증금은 `RETURNABLE`로 두고, 불참하면 추가 차감 없이 `FORFEITED`로 기록한다. 개인 모집자 본인은 명단에 넣지 않고 모집자 보증금은 유지한다. 실제 반환 시점은 ④·⑦에서 결정한다.
+- 정정은 후기 등록 전이며 `RETURNABLE`인 참석자를 불참으로 바꾸는 경우만 지원한다. 이미 처리한 정산·후기와 충돌하거나 몰수를 되돌리는 요청은 ⑥ 결정 전까지 차단한다. 참석자는 본인의 후기 한 건을 등록하고 다시 읽을 수 있다.
 
 | 대상 | 조건 | 이전 → 이후 | 함께 일어나는 일 |
 | --- | --- | --- | --- |
