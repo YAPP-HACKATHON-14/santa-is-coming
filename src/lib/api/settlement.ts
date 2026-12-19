@@ -17,14 +17,16 @@ export type Settlement = {
 
 export type Settled = { deposit: Deposit; pointBalance: number; ledgerId: string };
 export type Selection = { itemId: string; quantity: number };
-export type Quote = {
-  quoteId: string;
+export type DonationTotals = {
   items: (Selection & { unitPoints: number })[];
   itemTotal: number;
   deliveryFee: number;
   totalPoints: number;
   depositPoints: number;
   differencePoints: number;
+};
+export type Quote = DonationTotals & {
+  quoteId: string;
   expiresAt: string;
 };
 export type DonationResult = Settled & { donationId: string; status: "PAID" };

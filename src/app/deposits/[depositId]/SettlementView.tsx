@@ -3,7 +3,7 @@ import { Button, ButtonLink } from "@/components/Button";
 import { ChristmasGift } from "@/components/ChristmasGift";
 import { points, secondary } from "@/app/ParticipationView";
 import { PodTime } from "@/app/pods/PodListView";
-import type { Quote, Settlement } from "@/lib/api/settlement";
+import type { DonationTotals, Quote, Settlement } from "@/lib/api/settlement";
 
 type BaseProps = { detail: Settlement; onRefresh: () => void };
 type StepProps = BaseProps & { error?: string; refreshRequired: boolean; practice?: boolean };
@@ -111,7 +111,7 @@ export function ChooseView({ detail, counts, selected, quoting, error, refreshRe
   );
 }
 
-function QuoteSummary({ detail, quote }: { detail: Settlement; quote: Quote }) {
+function QuoteSummary({ detail, quote }: { detail: Settlement; quote: DonationTotals }) {
   const difference = quote.differencePoints;
   return (
     <section className="space-y-3">
@@ -141,21 +141,20 @@ function QuoteSummary({ detail, quote }: { detail: Settlement; quote: Quote }) {
           {difference === 0 ? "보증금으로 전액 기부해요." : "남는 " + points(-difference) + "를 지갑으로 돌려드려요."}
         </p>
       )}
-      <p className="text-sm text-wemo-muted"><PodTime value={quote.expiresAt} />까지 유효해요.</p>
     </section>
   );
 }
 
 type ConfirmProps = StepProps & {
-  quote: Quote | null;
-  shortfall: number;
   balanceAfter: number;
   busy: boolean;
   retrying: boolean;
-  onCharge: () => void;
   onBack: () => void;
   onConfirm: () => void;
-};
+} & (
+  | { practice: true; quote: DonationTotals | null; shortfall?: never; onCharge?: never }
+  | { practice?: false; quote: Quote | null; shortfall: number; onCharge: () => void }
+);
 
 export function ConfirmView({
   detail, quote, shortfall, balanceAfter, busy, retrying, error, refreshRequired, practice, onCharge, onRefresh, onBack, onConfirm,
@@ -169,6 +168,7 @@ export function ConfirmView({
           {detail.canDonate && <p>돌려받은 뒤에는 이 보증금으로 기부할 수 없어요.</p>}
         </section>
       )}
+      {!practice && quote && <p className="text-sm text-wemo-muted"><PodTime value={quote.expiresAt} />까지 유효해요.</p>}
       {!shortfall && !refreshRequired && <p className="font-bold">정산 후 예상 잔액 {points(balanceAfter)}</p>}
       {!practice && <p className="text-sm text-wemo-muted">체험용 포인트를 사용해요. 실제 결제나 배송은 없어요.</p>}
       {error && <p className="font-semibold text-wemo-primary" role="alert">{error}</p>}
@@ -176,11 +176,10 @@ export function ConfirmView({
         <Button className="w-full" onClick={onRefresh}>최신 상태 확인하기</Button>
       ) : (
         <div className="space-y-2">
-          {shortfall > 0 ? (
+          {!practice && shortfall > 0 ? (
             <>
               <p role="status" className="font-semibold text-wemo-primary">기부하려면 <strong>{points(shortfall)}</strong>가 더 필요해요.</p>
-              {practice ? <Button className="w-full" onClick={onCharge}>체험 포인트 {points(shortfall)} 충전하기</Button>
-                : <ButtonLink className="w-full" href={"/wallet?depositId=" + detail.deposit.id} onClick={onCharge}>포인트 충전하기</ButtonLink>}
+              <ButtonLink className="w-full" href={"/wallet?depositId=" + detail.deposit.id} onClick={onCharge}>포인트 충전하기</ButtonLink>
             </>
           ) : <Button className="w-full" onClick={onConfirm} disabled={busy}>
             {busy ? "처리 중…" : retrying ? "같은 내용으로 다시 시도" : quote ? "물품 기부 확정하기" : "반환 확정하기"}

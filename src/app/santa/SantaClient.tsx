@@ -7,7 +7,7 @@ import { ChooseView, ConfirmView, DepositHeader } from "@/app/deposits/[depositI
 import DonationView from "@/app/donations/[donationId]/DonationView";
 import { useParticipationData } from "@/hooks/useParticipation";
 import { getPod } from "@/lib/api/pods";
-import type { DonationDetail, Quote, Settlement } from "@/lib/api/settlement";
+import type { DonationDetail, DonationTotals, Settlement } from "@/lib/api/settlement";
 import { practiceDonation, practiceProofs, practiceQuote, practiceSettlement } from "./experience";
 
 export default function SantaClient({ podId }: { podId: string | null }) {
@@ -38,20 +38,17 @@ function SampleLink() {
 
 type Step =
   | { kind: "choose" }
-  | { kind: "confirm"; quote: Quote | null }
+  | { kind: "confirm"; quote: DonationTotals | null }
   | { kind: "returned" }
   | { kind: "gift"; donation: DonationDetail };
 
 // All transitions below are local to this component. The real settlement client never runs here.
-function Practice({ initial, podId }: { initial: Settlement; podId?: string }) {
+function Practice({ initial: detail, podId }: { initial: Settlement; podId?: string }) {
   const [step, setStep] = useState<Step>({ kind: "choose" });
   const [counts, setCounts] = useState<Record<string, number>>({});
-  const [balance, setBalance] = useState(initial.pointBalance);
-  const [expired, setExpired] = useState(false);
   const [proofVersion, setProofVersion] = useState(0);
-  const detail = { ...initial, pointBalance: balance };
   const quote = step.kind === "confirm" ? step.quote : null;
-  const balanceAfter = balance + (quote ? -quote.differencePoints : detail.deposit.amount);
+  const balanceAfter = detail.pointBalance + (quote ? -quote.differencePoints : detail.deposit.amount);
   const selected = detail.wishlist.filter(item => counts[item.id] > 0).length;
 
   function move(next: Step) {
@@ -61,24 +58,17 @@ function Practice({ initial, podId }: { initial: Settlement; podId?: string }) {
 
   function reset() {
     setCounts({});
-    setBalance(initial.pointBalance);
-    setExpired(false);
     move({ kind: "choose" });
   }
 
   function review() {
     if (!selected || !detail.canDonate) return;
-    setExpired(false);
     move({ kind: "confirm", quote: practiceQuote(detail, counts) });
   }
 
-  function confirm(now: number) {
+  function confirm() {
     if (step.kind !== "confirm" || balanceAfter < 0) return;
     if (!quote) return move({ kind: "returned" });
-    if (Date.parse(quote.expiresAt) <= now) {
-      setExpired(true);
-      return move({ kind: "choose" });
-    }
     move({ kind: "gift", donation: practiceDonation(detail, quote) });
   }
 
@@ -107,7 +97,6 @@ function Practice({ initial, podId }: { initial: Settlement; podId?: string }) {
               {!detail.organizationName && <p>개인팟에서는 보증금 전액을 돌려받을 수 있어요.</p>}
               <ChooseView practice detail={detail} counts={counts} selected={selected} quoting={false}
                 refreshRequired={false} onRefresh={reset} onQuote={review}
-                error={expired ? "견적이 만료됐어요. 기부 금액을 다시 확인해 주세요." : undefined}
                 onReturn={() => move({ kind: "confirm", quote: null })}
                 onChange={(id, quantity) => {
                   if (Number.isInteger(quantity) && quantity >= 0 && quantity <= 99) {
@@ -118,9 +107,8 @@ function Practice({ initial, podId }: { initial: Settlement; podId?: string }) {
             </>
           ) : (
             <ConfirmView practice detail={detail} quote={quote} busy={false} retrying={false} refreshRequired={false}
-              balanceAfter={balanceAfter} shortfall={Math.max(0, -balanceAfter)} onRefresh={reset}
-              onCharge={() => { if (quote) setBalance(quote.differencePoints); }}
-              onBack={() => move({ kind: "choose" })} onConfirm={() => confirm(Date.now())} />
+              balanceAfter={balanceAfter} onRefresh={reset}
+              onBack={() => move({ kind: "choose" })} onConfirm={confirm} />
           )}
         </>
       )}
