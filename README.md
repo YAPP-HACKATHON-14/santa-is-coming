@@ -2,9 +2,16 @@
 
 혼자 봉사에 나서기 망설여지는 사람이 동네 이웃과 크리스마스 봉사팟에 참여하는 웹앱입니다. 화면과 API를 하나의 Next.js App Router 프로젝트에서 개발합니다.
 
-**함께 개발하기** · 프론트와 백엔드 모두 Codex를 사용하고 `main`에서만 작업합니다. [공통 지침과 커밋 규칙](./AGENTS.md)을 먼저 읽고, [제품 명세](./SPEC.md)에서 결정된 범위를 확인하세요.
+**[배포 사이트](https://wimo-yapp14.vercel.app)** · 현재 임시 홈과 상태 확인 API가 동작합니다. 기획한 기능과 개발 진행 상황은 아래 문서에서 구분해 확인하세요.
 
-[API 현황](./docs/API.md)과 [가상 응답](./docs/examples/pods.json)으로 화면을 먼저 개발할 수 있습니다. [AI 협업 가이드](./docs/AI.md)에 역할별 요청 예시와 대화 기록 보관 방법이 있습니다.
+| 필요한 정보 | 읽을 문서 |
+| --- | --- |
+| 누구를 위한 서비스인지, 무엇을 시연할지 | [PRD · 세 역할의 여정과 완료 조건 17개](./PRD.md) |
+| 화면별 동작, 데이터, 상태 전이, AI로 봉사팟 만들기 | [개발 명세 S1~S16](./SPEC.md) · [PM 확인 사항 7개](./SPEC.md#pm-확인-사항) |
+| 지금 호출할 수 있는 경로와 화면별 연동 제안 | [API 현황](./docs/API.md) · [팟 목록과 신청 가상 응답](./docs/examples/pods.json) |
+| Codex 작업 범위, 검증, `main` 동기화와 커밋 방법 | [공통 지침](./AGENTS.md) · [역할별 요청 예시와 기록 방법](./docs/AI.md) |
+
+프론트와 백엔드는 `main`에서 함께 작업합니다. 작업할 때 화면 번호를 공유하세요. 예를 들어 S12에서 AI가 채우는 항목은 제목과 소개이고, 등록은 모집자가 직접 합니다.
 
 ## 로컬 실행
 
@@ -23,7 +30,7 @@ npm run dev
 
 | 파일 | 역할 |
 | --- | --- |
-| `src/app/page.tsx` | 홈 화면. 임시 산타 화면을 교체하고 여기서 시작하세요. |
+| `src/app/page.tsx` | 홈 화면 진입점 |
 | `src/app/layout.tsx` | 공통 레이아웃, 메타데이터, 전역 CSS 연결 |
 | `src/app/globals.css` | Tailwind CSS v4 불러오기 및 공통 스타일 |
 | `src/app/api/health/route.ts` | GET 요청을 받는 Route Handler 예시 |
@@ -43,9 +50,9 @@ Tailwind는 Turbopack에 연결되어 있습니다. JSX의 `className`에 필요
 
 ## Supabase 연결
 
-화면 작업에는 DB 설정이 필요 없습니다. 서버에서 DB를 사용할 때만 프로젝트 루트의 `.env.local`에 [.env.example](./.env.example)의 두 변수를 설정하세요. Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key(`sb_publishable_`)를 확인할 수 있습니다.
+화면 작업에는 DB 설정이 필요 없습니다. 서버에서 DB를 사용할 때만 Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key를 확인해 프로젝트 루트의 `.env.local`에 각각 `SUPABASE_URL`과 `SUPABASE_PUBLISHABLE_KEY`로 설정하세요.
 
-- 서버에서는 [createPublicDbClient](./src/lib/supabase/server.ts)를 호출합니다. 현재 권한은 로그인하지 않은 `anon`입니다. 관리자 키나 DB 비밀번호를 넣지 마세요.
+- [createPublicDbClient](./src/lib/supabase/server.ts)는 DB 상태 확인용입니다. 권한은 로그인하지 않은 `anon`입니다. 사용자별 조회·저장에는 검증된 세션이 필요합니다. 관리자 키나 DB 비밀번호를 넣지 마세요.
 - [로컬 DB 상태](http://localhost:3000/api/health/db)는 Postgres의 `db_health()`를 호출합니다. 성공하면 HTTP 200과 `{"status":"ok"}`, 설정 누락 또는 연결 실패 시 HTTP 503과 `{"status":"unavailable"}`을 반환합니다.
 - SQL 변경은 [supabase/migrations](./supabase/migrations)에 기록하세요. 새 테이블은 접근 권한과 RLS 정책을 함께 검토하고, 스키마 변경 후 [DB 타입](./src/lib/supabase/database.types.ts)을 다시 생성하세요.
 
