@@ -2,6 +2,10 @@ import type { PodCard } from "./pods";
 
 export type PodActivityLink = { href: string; label: string } | null;
 
+export function canPreviewCompletion(pod: PodCard) {
+  return pod.status !== "CANCELLED" && pod.status !== "ATTENDANCE_CONFIRMED";
+}
+
 export function podActivityLink(pod: PodCard, manager: boolean): PodActivityLink {
   if (!manager && !pod.hasApplied) return null;
   const path = "/pods/" + encodeURIComponent(pod.id);

@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { CompletionLink } from "@/components/CompletionLink";
 import { ButtonLink } from "@/components/Button";
+import { canPreviewCompletion } from "@/lib/api/pod-links";
 import type { PodDetail } from "@/lib/api/pods";
 import { PodLabels, PodTime } from "../PodListView";
 import { points, secondary } from "@/app/ParticipationView";
@@ -137,8 +139,17 @@ export default function PodDetailView({
               {backHref !== "/my-pods" && <Link href="/my-pods" className={secondary}>내가 만든 팟과 예치 내역 보기</Link>}
             </section>
           )}
+          {(pod.hasApplied || pod.canManageAttendance) && canPreviewCompletion(pod) && (
+            <div className="mb-5">
+              <CompletionLink podId={pod.id} />
+              <p className="mt-2 text-center text-sm text-wemo-muted">체험해도 출석과 포인트는 바뀌지 않아요.</p>
+            </div>
+          )}
           <PodContent pod={pod} />
           <p className="mt-6 text-center text-sm text-wemo-muted">위모 체험용 봉사팟이에요. 실제 결제는 없어요.</p>
+          {!pod.hasApplied && !pod.canManageAttendance && pod.status === "RECRUITING" && (
+            <div className="mt-3"><CompletionLink podId={pod.id} /></div>
+          )}
           {applicationLink && (
             <div className="sticky bottom-0 bg-wemo-surface py-3">
               <ButtonLink className="w-full" href={applicationLink.href}>{applicationLink.label}</ButtonLink>

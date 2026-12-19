@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { CompletionLink } from "./CompletionLink";
 import type { ReactNode } from "react";
 import { points } from "@/app/ParticipationView";
 import { PodSummary } from "@/app/pods/PodListView";
 import type { Application } from "@/lib/api/participation";
-import type { PodActivityLink } from "@/lib/api/pod-links";
+import { canPreviewCompletion, type PodActivityLink } from "@/lib/api/pod-links";
 import type { PodCard } from "@/lib/api/pods";
 
 const depositLabels = {
@@ -70,6 +71,9 @@ export function PodHistoryCard({ pod, application, deposit, activity, children }
             </Link>
           )}
         </div>
+      )}
+      {application !== "CANCELLED" && canPreviewCompletion(pod) && (
+        <div className="px-4 pb-4"><CompletionLink podId={pod.id} /></div>
       )}
       {children}
     </li>

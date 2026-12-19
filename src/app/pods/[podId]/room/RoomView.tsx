@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CompletionLink } from "@/components/CompletionLink";
 import { ButtonLink } from "@/components/Button";
 import { ParticipationView, secondary } from "@/app/ParticipationView";
 import { PodTime } from "@/app/pods/PodListView";
@@ -76,6 +77,7 @@ export function RoomView({ room, title }: { room: Room; title: string }) {
             ))}
           </ul>
         </section>
+        <CompletionLink podId={room.podId} />
         <Link href={"/pods/" + room.podId + "/attendance"} className="inline-flex min-h-11 items-center text-sm font-semibold text-wemo-blue-100">
           활동 후 출석 확인하기 <span aria-hidden="true" className="ml-2">›</span>
         </Link>
