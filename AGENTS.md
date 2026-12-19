@@ -18,6 +18,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## 위모 · Codex 공통 지침
 
+같은 채팅에서도 **사용자 요청을 받을 때마다** 저장소 루트의 `AGENTS.md`를 디스크에서 다시 읽고 최신 지침을 적용한다. 작업 중 `git pull` 등으로 이 파일이 바뀌면 계속 진행하기 전에 다시 읽는다.
+
 1. 작업을 시작할 때 [SPEC.md](./SPEC.md)와 `git status -sb`를 확인한다. 기존 팀원 변경을 보존한다. 사용자에게 설명할 때는 한국어를 쓴다.
 2. 화면과 API를 연결할 때 [docs/API.md](./docs/API.md)와 [가상 응답](./docs/examples/pods.json)을 함께 읽는다. 제안과 예시는 검토용이다. 미결 정책이 필요한 경우 가정을 명시하고 해당 결정과 무관한 부분부터 진행한다.
 3. 프론트 작업은 화면·스타일과 데이터 호출부에, 서버 작업은 `src/app/api/`, `src/lib/`, `supabase/migrations/`에 집중한다. 필요하면 양쪽 영향을 먼저 짚는다. DB 접근과 환경 변수는 서버에 둔다.
