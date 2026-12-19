@@ -56,7 +56,13 @@ export async function loadCreator(signal: AbortSignal): Promise<Result<Creator>>
   const me = profile.data;
   const storageKey = "wimo:create:v1:" + me.id + ":" + (me.organization?.id ?? "");
   const firstDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(Date.now() + leadTime);
-  return { data: { me, wallet: wallet.data, storageKey, firstDate, ...restore(storageKey, me) } };
+  const saved = restore(storageKey, me);
+  // The query selects the initial tab only. Existing pending submissions keep their original payload.
+  if (new URLSearchParams(window.location.search).get("as") === "organization"
+    && me.orgStatus === "APPROVED" && me.organization && !saved.pendingKey) {
+    saved.form.organizerType = "ORGANIZATION";
+  }
+  return { data: { me, wallet: wallet.data, storageKey, firstDate, ...saved } };
 }
 
 function registration(form: CreateForm, startsAt: string): CreatePod {

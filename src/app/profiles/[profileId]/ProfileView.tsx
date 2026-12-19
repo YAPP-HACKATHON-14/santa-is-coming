@@ -31,7 +31,8 @@ export default function ProfileView({ profile }: { profile: PublicProfile }) {
             unoptimized className="size-14 shrink-0 rounded-full bg-wemo-card object-cover" />
           <div>
             <p className="text-sm font-bold text-wemo-primary">
-              {profile.organizerType === "ORGANIZATION" ? "승인 기관" : "동네 이웃"}
+              {profile.organizerType === "INDIVIDUAL" ? "동네 이웃"
+                : profile.nickname.startsWith("[체험] ") ? "체험 기관" : "승인 기관"}
             </p>
             <h2 className="text-xl font-extrabold">{profile.nickname}</h2>
           </div>

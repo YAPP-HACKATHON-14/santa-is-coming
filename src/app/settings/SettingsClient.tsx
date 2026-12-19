@@ -5,26 +5,36 @@ import { ParticipationView, RequestState } from "@/app/ParticipationView";
 import { useParticipationData } from "@/hooks/useParticipation";
 import { usePodActivityWrite } from "@/hooks/usePodActivityWrite";
 import { getMe, type Me } from "@/lib/api/onboarding";
-import { organizationApplication, type OrgRequest, type PendingOrg } from "@/lib/api/organization";
+import { organizationApplication, type OrgRequest, type Approval } from "@/lib/api/organization";
+import RestartClient from "./RestartClient";
 import SettingsView, { OrganizationDemoLink } from "./SettingsView";
 
 function Settings({ me, refresh }: { me: Me; refresh: () => void }) {
   const [form, setForm] = useState<OrgRequest>({
     name: "위모 나눔센터", email: "wemo@example.invalid", neighborhood: me.region, address: "나눔센터 1층 교육실",
   });
-  const { submit, busy, error, retrying, clearError } = usePodActivityWrite<PendingOrg>();
+  const { submit, busy, error, retrying, clearError } = usePodActivityWrite<Approval>();
+
+  const [opening, setOpening] = useState(false);
 
   async function onSubmit() {
-    const result = await submit(organizationApplication(form));
-    if (result) refresh();
+    if (opening) return;
+    const result = await submit(organizationApplication(form, me.orgStatus === "EMAIL_VERIFIED"));
+    if (result) {
+      setOpening(true);
+      window.location.replace("/pods/new?as=organization");
+    }
   }
 
   return (
-    <SettingsView
-      me={me} form={form} busy={busy} error={error} retrying={retrying}
-      onChange={patch => { setForm({ ...form, ...patch }); clearError(); }}
-      onSubmit={onSubmit} onRefresh={refresh}
-    />
+    <>
+      <SettingsView
+        me={me} form={form} busy={busy || opening} error={error} retrying={retrying}
+        onChange={patch => { setForm({ ...form, ...patch }); clearError(); }}
+        onSubmit={onSubmit} onRefresh={refresh}
+      />
+      {!busy && !opening && <RestartClient userId={me.id} />}
+    </>
   );
 }
 

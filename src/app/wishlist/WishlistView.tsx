@@ -48,7 +48,7 @@ export default function WishlistView({
           {busy ? "저장 중…" : retrying ? "다시 시도" : "위시리스트 저장하기"}
         </Button>
       )}
-      <Link href="/pods/new" className={secondary}>봉사팟 만들기</Link>
+      <Link href="/pods/new?as=organization" className={secondary}>기관팟 만들기</Link>
     </>
   );
 }

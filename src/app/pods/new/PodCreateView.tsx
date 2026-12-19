@@ -63,7 +63,9 @@ function DraftEditor({ form, busy, draftError, previous, onGenerate, onChange, p
 }
 
 function OrganizationFields({ organization, form, onChange }: PodCreateProps) {
-  if (!organization) return null;
+  if (!organization) return (
+    <Link className={secondary} href="/settings#organization">기관팟을 만들려면 기관 인증하기 →</Link>
+  );
   return (
     <section className="space-y-3">
       <div role="group" aria-label="모집 주체" className={group + " grid-cols-2"}>

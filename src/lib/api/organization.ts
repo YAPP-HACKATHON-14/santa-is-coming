@@ -17,21 +17,30 @@ function json(key: string, data: object) {
   };
 }
 
-// The retry hook retains this closure and its key. Once issued, retry only
-// confirmation for the same application, even if the last response was lost.
-export function organizationApplication(input: OrgRequest) {
+// Retain successful steps in the retry hook's closure. Never send an
+// organization ID: the server can only create a new, personal demo institution.
+export function organizationApplication(input: OrgRequest, alreadyVerified: boolean) {
   let requestId: string | undefined;
+  let verified = alreadyVerified;
   return async (key: string) => {
-    if (!requestId) {
+    if (!verified && !requestId) {
       const result = await request<Challenge>(organization + "/requests", {
         method: "POST", ...json(key, input),
       });
-      if ("error" in result) return result;
-      requestId = result.data.requestId;
+      if ("error" in result) {
+        if (!["ALREADY_VERIFIED", "ALREADY_APPROVED"].includes(result.error.code)) return result;
+        verified = true;
+      } else requestId = result.data.requestId;
     }
-    // This is the hackathon email simulation. Only an operator can grant access.
-    return request<PendingOrg>(organization + "/verify", {
-      method: "POST", ...json(key + ":verify", { requestId, code: "141414" }),
+    if (!verified) {
+      const result = await request<PendingOrg>(organization + "/verify", {
+        method: "POST", ...json(key + ":verify", { requestId, code: "141414" }),
+      });
+      if ("error" in result && !["ALREADY_VERIFIED", "ALREADY_APPROVED"].includes(result.error.code)) return result;
+      verified = true;
+    }
+    return request<Approval>(organization + "/demo-approval", {
+      method: "POST", headers: { "Idempotency-Key": key + ":demo" },
     });
   };
 }
