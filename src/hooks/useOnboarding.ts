@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { safePodId } from "@/lib/api/participation";
 import { saveOnboarding, type Onboarding, type OnboardingForm } from "@/lib/api/onboarding";
 
 function splitTags(value: string) {
@@ -61,7 +62,8 @@ export function useOnboarding() {
       return;
     }
     // Start a fresh request so the server sees the new HttpOnly session cookie.
-    window.location.replace("/");
+    const podId = safePodId(new URLSearchParams(window.location.search).get("podId"));
+    window.location.replace(podId ? "/pods/" + podId : "/");
   }
 
   return { step, form, error, busy, onChange, onBack, onNext, onSubmit };

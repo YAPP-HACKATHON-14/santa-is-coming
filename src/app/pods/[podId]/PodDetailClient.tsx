@@ -3,7 +3,18 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { getPod, type PodDetail } from "@/lib/api/pods";
+import { getWallet, withPod } from "@/lib/api/participation";
 import PodDetailView from "./PodDetailView";
+
+function applicationLink(pod: PodDetail | null) {
+  if (!pod || pod.hasApplied || pod.status !== "RECRUITING") return null;
+  switch (pod.eligibility) {
+    case "LOGIN_REQUIRED": return { href: withPod("/onboarding", pod.id), label: "위모 시작하고 신청하기" };
+    case "NEEDS_VERIFICATION": return { href: withPod("/verify", pod.id), label: "본인인증하고 신청하기" };
+    case "AVAILABLE": return { href: "/pods/" + encodeURIComponent(pod.id) + "/apply", label: "신청하기" };
+    default: return null;
+  }
+}
 
 export default function PodDetailClient({ id }: { id: string }) {
   const query = useSearchParams();
@@ -11,15 +22,36 @@ export default function PodDetailClient({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [balance, setBalance] = useState<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    getPod(id, controller.signal).then((result) => {
-      if (controller.signal.aborted) return;
-      if ("data" in result) setPod(result.data);
-      else if (result.error.code === "NOT_FOUND") setNotFound(true);
-      else setError(result.error.message);
-    });
+    const { signal } = controller;
+    async function loadDetail() {
+      const result = await getPod(id, signal);
+      if (signal.aborted) return;
+      if ("error" in result) {
+        if (result.error.code === "NOT_FOUND") setNotFound(true);
+        else setError(result.error.message);
+        return;
+      }
+      const detail = result.data;
+      if (!detail.hasApplied) return setPod(detail);
+
+      // Reading the wallet can finalize recruitment and release held points.
+      const expired = detail.status === "RECRUITING" && Date.parse(detail.recruitDeadline) <= Date.now();
+      if (!expired) setPod(detail);
+      const wallet = await getWallet(signal);
+      if (signal.aborted) return;
+      if ("data" in wallet) setBalance(wallet.data.pointBalance);
+      if (!expired) return;
+      if ("error" in wallet) return setError(wallet.error.message);
+      const updated = await getPod(id, signal);
+      if (signal.aborted) return;
+      if ("data" in updated) setPod(updated.data);
+      else setError(updated.error.message);
+    }
+    void loadDetail();
     return () => controller.abort();
   }, [id, attempt]);
 
@@ -31,6 +63,8 @@ export default function PodDetailClient({ id }: { id: string }) {
   return (
     <PodDetailView
       pod={pod}
+      applicationLink={applicationLink(pod)}
+      balance={balance}
       error={error}
       notFound={notFound}
       loading={!pod && !notFound && !error}

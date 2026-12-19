@@ -1,9 +1,12 @@
 import Link from "next/link";
 import type { PodDetail } from "@/lib/api/pods";
 import { PodLabels, PodTime } from "../PodListView";
+import { points, primary, secondary } from "@/app/ParticipationView";
 
 type PodDetailViewProps = {
   pod: PodDetail | null;
+  applicationLink?: { href: string; label: string } | null;
+  balance?: number | null;
   loading: boolean;
   error: string | null;
   notFound: boolean;
@@ -62,7 +65,7 @@ function PodContent({ pod }: { pod: PodDetail }) {
             ? "성인만 참여할 수 있어요." : `${age.min}세부터 ${age.max}세까지 참여할 수 있어요.`}
         </p>
         {age.type !== "NONE" && <p className="mt-1 whitespace-pre-wrap text-wemo-muted">{age.reason}</p>}
-        {pod.eligibilityReason && (
+        {!pod.hasApplied && pod.eligibilityReason && (
           <p className="mt-3 font-semibold text-wemo-primary">{pod.eligibilityReason}</p>
         )}
         {pod.safetyNotice && (
@@ -72,12 +75,13 @@ function PodContent({ pod }: { pod: PodDetail }) {
           </div>
         )}
       </section>
-      <p className="mt-8 text-center text-sm text-wemo-muted">체험용 봉사팟으로, 지금은 모집 내용만 볼 수 있어요.</p>
     </article>
   );
 }
 
-export default function PodDetailView({ pod, loading, error, notFound, backHref, onRetry }: PodDetailViewProps) {
+export default function PodDetailView({
+  pod, loading, error, notFound, backHref, onRetry, applicationLink, balance,
+}: PodDetailViewProps) {
   return (
     <main className="mx-auto min-h-dvh max-w-lg px-5 pt-3 pb-12 wrap-anywhere break-keep text-wemo-ink sm:pt-8">
       <Link href={backHref} className="mb-3 inline-flex min-h-11 items-center gap-1 font-semibold">
@@ -96,7 +100,29 @@ export default function PodDetailView({ pod, loading, error, notFound, backHref,
           <button type="button" className="mt-2 min-h-11 font-bold text-wemo-primary" onClick={onRetry}>다시 시도</button>
         </div>
       ) : (
-        <PodContent pod={pod} />
+        <>
+          {pod.hasApplied && (
+            <section role="status" className="mb-4 rounded-2xl bg-wemo-card p-4">
+              <h2 className="font-bold text-wemo-primary">
+                {pod.status === "RECRUITING" ? "신청 완료 · 성사 대기" :
+                  pod.status === "CANCELLED" ? "모집이 취소됐어요." : "모집이 성사됐어요."}
+              </h2>
+              {pod.status === "RECRUITING" && <p className="mt-1 text-sm">마감 때 최소 {pod.minParticipants}명이 모이면 성사돼요.</p>}
+              {balance != null && <p className="mt-2 text-sm">사용 가능 잔액 {points(balance)}</p>}
+              <nav className="flex gap-5 text-sm">
+                <Link href="/applications" className={secondary}>내 신청 내역</Link>
+                <Link href="/wallet" className={secondary}>포인트 지갑</Link>
+              </nav>
+            </section>
+          )}
+          <PodContent pod={pod} />
+          <p className="mt-6 text-center text-sm text-wemo-muted">위모 체험용 봉사팟이에요. 실제 결제는 없어요.</p>
+          {applicationLink && (
+            <div className="sticky bottom-0 bg-wemo-surface py-3">
+              <Link className={primary} href={applicationLink.href}>{applicationLink.label}</Link>
+            </div>
+          )}
+        </>
       )}
     </main>
   );
