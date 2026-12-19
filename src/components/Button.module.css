@@ -57,16 +57,5 @@
 }
 
 .create {
-  background: radial-gradient(circle at 85% 70%, transparent 20%, var(--color-wemo-coral-500) 48%, transparent 78%), var(--color-wemo-ink);
-}
-
-.create img {
-  position: absolute;
-  top: -7%;
-  right: -14%;
-  width: 92%;
-  height: 92%;
-  object-fit: contain;
-  transform: rotate(-16deg);
-  filter: drop-shadow(0 0 18px var(--color-wemo-orange-500));
+  background: var(--color-wemo-ink) url("/pod-create-tile.webp") center / contain no-repeat;
 }

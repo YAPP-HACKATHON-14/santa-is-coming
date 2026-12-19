@@ -128,7 +128,6 @@ export default function PodListView({
           <span>봉사팟<br />탐색하기</span>
         </ButtonLink>
         <ButtonLink href="/pods/new" variant="createTile">
-          <Image src="/wemo_logo.svg" alt="" width={180} height={180} />
           <span>봉사팟<br />만들기</span>
         </ButtonLink>
       </nav>
