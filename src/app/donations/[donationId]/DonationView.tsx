@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { useState } from "react";
-import { ButtonLink } from "@/components/Button";
+import { Button, ButtonLink } from "@/components/Button";
+import { ChristmasGift } from "@/components/ChristmasGift";
 import { points, secondary } from "@/app/ParticipationView";
 import { PodTime } from "@/app/pods/PodListView";
 import type { DonationDetail, Proof } from "@/lib/api/settlement";
@@ -51,19 +52,22 @@ function ProofRow({ proof, onRefresh }: { proof: ProofFile; onRefresh: () => voi
   );
 }
 
-export default function DonationView({ donation, proofs, onRefresh }: {
-  donation: DonationDetail; proofs: ProofFile[]; onRefresh: () => void;
+export default function DonationView({ donation, proofs, onRefresh, onReplay }: {
+  donation: DonationDetail; proofs: ProofFile[]; onRefresh: () => void; onReplay?: () => void;
 }) {
   const paid = donation.status === "PAID";
   return (
     <>
-      <header className="space-y-1 rounded-2xl bg-wemo-gradient-soft p-5">
-        <p className="text-sm font-bold text-wemo-orange-800">{paid ? "모의 기부 완료" : "기부 취소"}</p>
-        <h2 className="text-xl font-extrabold">{donation.organizationName}</h2>
-        <PodTime value={donation.createdAt} />
+      <header className="flex items-center justify-between gap-3 rounded-2xl bg-wemo-gradient-soft p-5">
+        <div className="min-w-0 space-y-1">
+          <p className="text-sm font-bold text-wemo-orange-800">{paid ? "모의 기부 완료" : "기부 취소"}</p>
+          <h2 className="text-xl font-extrabold">{donation.organizationName}</h2>
+          <PodTime value={donation.createdAt} />
+        </div>
+        {paid && <ChristmasGift className="size-16 shrink-0" />}
       </header>
       <section className="space-y-3">
-        <h2 className="text-lg font-bold">기부 물품</h2>
+        <h2 className="text-lg font-bold">{paid ? "크리스마스 선물 · 기부 물품" : "기부 물품"}</h2>
         <ul className="space-y-2">
           {donation.items.map((item) => (
             <li key={item.itemId} className="flex items-center justify-between gap-3">
@@ -95,7 +99,8 @@ export default function DonationView({ donation, proofs, onRefresh }: {
           </>
         ) : <p className="mt-2">취소한 기부의 증빙은 열 수 없어요.</p>}
       </section>
-      <ButtonLink href="/applications" className="w-full">신청 내역으로</ButtonLink>
+      {onReplay ? <Button className="w-full" onClick={onReplay}>다시 체험하기</Button>
+        : <ButtonLink href="/applications" className="w-full">신청 내역으로</ButtonLink>}
     </>
   );
 }

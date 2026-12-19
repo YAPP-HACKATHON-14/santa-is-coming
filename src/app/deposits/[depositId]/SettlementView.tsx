@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Button, ButtonLink } from "@/components/Button";
+import { ChristmasGift } from "@/components/ChristmasGift";
 import { points, secondary } from "@/app/ParticipationView";
 import { PodTime } from "@/app/pods/PodListView";
 import type { Quote, Settlement } from "@/lib/api/settlement";
 
 type BaseProps = { detail: Settlement; onRefresh: () => void };
-type StepProps = BaseProps & { error?: string; refreshRequired: boolean };
+type StepProps = BaseProps & { error?: string; refreshRequired: boolean; practice?: boolean };
 
 export function DepositHeader({ detail }: Pick<BaseProps, "detail">) {
   return (
@@ -55,16 +56,21 @@ type ChooseProps = StepProps & {
 
 const counter = "size-11 rounded-full bg-wemo-blue-50 text-xl font-bold text-wemo-info disabled:opacity-40";
 
-export function ChooseView({ detail, counts, selected, quoting, error, refreshRequired, onChange, onQuote, onReturn, onRefresh }: ChooseProps) {
+export function ChooseView({ detail, counts, selected, quoting, error, refreshRequired, practice, onChange, onQuote, onReturn, onRefresh }: ChooseProps) {
   return (
     <>
-      {detail.canReturn && (
+      {detail.canReturn && !(practice && detail.canDonate) && (
         <Button className="w-full" onClick={onReturn} disabled={quoting || refreshRequired}>보증금 전액 돌려받기</Button>
       )}
       {detail.canDonate && (
         <section className="space-y-3">
-          <h2 className="text-xl font-extrabold">필요한 물품을 기부할 수도 있어요</h2>
-          <p className="text-sm text-wemo-muted">기관 위시리스트에서 수량을 고르면 다음 화면에서 배달비를 포함한 총액을 확인할 수 있어요.</p>
+          <div className="flex items-center gap-3">
+            <ChristmasGift className="size-12 shrink-0" />
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight">소원 편지 · 기관 위시리스트</h2>
+              <p className="mt-1 text-sm text-wemo-muted">크리스마스 선물로 기부할 물품을 골라 주세요.</p>
+            </div>
+          </div>
           <ul className="divide-y divide-wemo-border">
             {detail.wishlist.map(({ id, name, pricePoints }) => {
               const count = counts[id] ?? 0;
@@ -86,6 +92,7 @@ export function ChooseView({ detail, counts, selected, quoting, error, refreshRe
               );
             })}
           </ul>
+          <p className="text-sm text-wemo-muted">다음 화면에서 배달비를 포함한 총액을 확인할 수 있어요.</p>
           {error && <p className="text-wemo-primary" role="alert">{error}</p>}
           {refreshRequired ? <Button className="w-full" onClick={onRefresh}>최신 상태 확인하기</Button>
             : <Button className="w-full" disabled={quoting || !selected} onClick={onQuote}>
@@ -97,7 +104,9 @@ export function ChooseView({ detail, counts, selected, quoting, error, refreshRe
         <p className="text-sm text-wemo-muted">지금은 이 기관의 위시리스트에 기부할 수 있는 물품이 없어요.</p>
       )}
       <p className="text-sm text-wemo-muted">체험용 포인트를 사용해요. 실제 결제나 배송은 없어요.</p>
-      <Link className={secondary} href="/applications">신청 내역으로</Link>
+      {practice ? (
+        detail.canReturn && detail.canDonate && <button className={secondary + " w-full"} type="button" onClick={onReturn}>보증금 전액 돌려받기</button>
+      ) : <Link className={secondary} href="/applications">신청 내역으로</Link>}
     </>
   );
 }
@@ -106,7 +115,7 @@ function QuoteSummary({ detail, quote }: { detail: Settlement; quote: Quote }) {
   const difference = quote.differencePoints;
   return (
     <section className="space-y-3">
-      <h2 className="text-xl font-bold">기부할 물품과 금액을 확인해 주세요</h2>
+      <h2 className="text-xl font-bold">크리스마스 선물과 기부 금액</h2>
       <ul className="space-y-2">
         {quote.items.map(({ itemId, quantity, unitPoints }) => (
           <li className="flex items-center justify-between gap-3" key={itemId}>
@@ -145,7 +154,7 @@ type ConfirmProps = StepProps & {
 };
 
 export function ConfirmView({
-  detail, quote, shortfall, balanceAfter, busy, retrying, error, refreshRequired, onCharge, onRefresh, onBack, onConfirm,
+  detail, quote, shortfall, balanceAfter, busy, retrying, error, refreshRequired, practice, onCharge, onRefresh, onBack, onConfirm,
 }: ConfirmProps) {
   return (
     <>
@@ -166,7 +175,8 @@ export function ConfirmView({
           {shortfall > 0 ? (
             <>
               <p role="status">기부하려면 <strong>{points(shortfall)}</strong>가 더 필요해요.</p>
-              <ButtonLink className="w-full" href={"/wallet?depositId=" + detail.deposit.id} onClick={onCharge}>포인트 충전하기</ButtonLink>
+              {practice ? <Button className="w-full" onClick={onCharge}>체험 포인트 {points(shortfall)} 충전하기</Button>
+                : <ButtonLink className="w-full" href={"/wallet?depositId=" + detail.deposit.id} onClick={onCharge}>포인트 충전하기</ButtonLink>}
             </>
           ) : <Button className="w-full" onClick={onConfirm} disabled={busy}>
             {busy ? "처리 중…" : retrying ? "같은 내용으로 다시 시도" : quote ? "물품 기부 확정하기" : "반환 확정하기"}
