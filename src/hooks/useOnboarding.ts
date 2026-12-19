@@ -62,8 +62,9 @@ export function useOnboarding() {
       return;
     }
     // Start a fresh request so the server sees the new HttpOnly session cookie.
-    const podId = safePodId(new URLSearchParams(window.location.search).get("podId"));
-    window.location.replace(podId ? "/pods/" + podId : "/");
+    const query = new URLSearchParams(window.location.search);
+    const podId = safePodId(query.get("podId"));
+    window.location.replace(podId ? "/pods/" + podId : query.get("intent") === "create" ? "/pods/new" : "/");
   }
 
   return { step, form, error, busy, onChange, onBack, onNext, onSubmit };

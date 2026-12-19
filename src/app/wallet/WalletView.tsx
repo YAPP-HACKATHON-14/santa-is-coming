@@ -6,6 +6,7 @@ type WalletProps = {
   held: number;
   rate: number;
   podTitle?: string;
+  createIntent?: boolean;
   shortfall: number;
   applyHref: string | null;
   blockedReason: string | null;
@@ -25,7 +26,7 @@ type WalletProps = {
 };
 
 export default function WalletView({
-  balance, held, rate, podTitle, shortfall, applyHref, blockedReason, verifyHref,
+  balance, held, rate, podTitle, createIntent, shortfall, applyHref, blockedReason, verifyHref,
   mode, amount, valid, limit, busy, retrying, error, credited, refundRequested,
   onAmountChange, onModeChange, onSubmit,
 }: WalletProps) {
@@ -45,8 +46,8 @@ export default function WalletView({
         <section className="space-y-2">
           <h2 className="font-bold">{podTitle}</h2>
           {blockedReason ? <p role="alert">{blockedReason}</p> : shortfall > 0 ? (
-            <p>신청에 <strong className="text-wemo-primary">{points(shortfall)}</strong>가 더 필요해요.</p>
-          ) : applyHref && <Link href={applyHref} className={primary}>신청 계속하기</Link>}
+            <p>{createIntent ? "등록" : "신청"}에 <strong className="text-wemo-primary">{points(shortfall)}</strong>가 더 필요해요.</p>
+          ) : applyHref && <Link href={applyHref} className={primary}>{createIntent ? "봉사팟 작성으로 돌아가기" : "신청 계속하기"}</Link>}
         </section>
       )}
       {!blockedReason && (
@@ -86,7 +87,9 @@ export default function WalletView({
               </>
             )}
           </fieldset>
-          <DepositGuide />
+          {createIntent
+            ? <p className="text-sm text-wemo-muted">체험용 포인트예요. 충전한 뒤 작성 화면에서 직접 등록할 때만 보증금이 예치돼요.</p>
+            : <DepositGuide />}
           {error && <p role="alert" className="text-wemo-primary">{error}</p>}
           {verifyHref ? <Link href={verifyHref} className={primary}>모의 본인인증 하기</Link> : (
             <button className={primary} type="submit" disabled={!valid || busy}>

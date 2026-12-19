@@ -8,7 +8,7 @@ import { getPod } from "@/lib/api/pods";
 import { ParticipationView, RequestState } from "../ParticipationView";
 import WalletView from "./WalletView";
 
-export default function WalletClient({ podId }: { podId: string | null }) {
+export default function WalletClient({ podId, createIntent }: { podId: string | null; createIntent: boolean }) {
   const load = useCallback(async (signal: AbortSignal) => {
     const [me, wallet, pod] = await Promise.all([
       getMe(signal), getWallet(signal), podId ? getPod(podId, signal) : null,
@@ -27,15 +27,15 @@ export default function WalletClient({ podId }: { podId: string | null }) {
 
   if (!result || "error" in result) {
     return (
-      <ParticipationView title="포인트 지갑" podId={podId}>
+      <ParticipationView title="포인트 지갑" podId={podId} createIntent={createIntent}>
         {(credited != null || refunded != null) && <p role="status">요청이 완료됐어요. 최신 잔액을 확인해 주세요.</p>}
-        <RequestState error={result?.error} podId={podId} onRetry={onRetry} />
+        <RequestState error={result?.error} podId={podId} createIntent={createIntent} onRetry={onRetry} />
       </ParticipationView>
     );
   }
   const { wallet, verified, pod } = result.data;
   const balance = wallet.pointBalance;
-  const shortfall = Math.max(0, (pod?.depositPoints ?? 0) - balance);
+  const shortfall = Math.max(0, (createIntent ? wallet.creatorDepositPoints : pod?.depositPoints ?? 0) - balance);
   const neededWon = Math.ceil(shortfall / wallet.pointsPerWon);
   const charging = mode === "charge";
   const value = amount ?? (charging && neededWon ? String(neededWon) : "");
@@ -70,13 +70,14 @@ export default function WalletClient({ podId }: { podId: string | null }) {
   }
 
   return (
-    <ParticipationView title="포인트 지갑" podId={podId}>
+    <ParticipationView title="포인트 지갑" podId={podId} createIntent={createIntent}>
       <WalletView
         balance={balance} held={wallet.heldPoints} rate={wallet.pointsPerWon}
-        podTitle={pod?.title} shortfall={shortfall}
-        applyHref={pod && !blocked && !shortfall && !verify ? "/pods/" + pod.id + "/apply" : null}
+        createIntent={createIntent} podTitle={createIntent ? "개인팟 모집자 보증금" : pod?.title} shortfall={shortfall}
+        applyHref={blocked || shortfall || verify ? null
+          : createIntent ? "/pods/new" : pod ? "/pods/" + pod.id + "/apply" : null}
         blockedReason={blocked ? pod.eligibilityReason ?? "이 팟은 지금 신청할 수 없어요." : null}
-        verifyHref={verify && charging ? withPod("/verify", podId) : null}
+        verifyHref={!verify || !charging ? null : createIntent ? "/verify?intent=create" : withPod("/verify", podId)}
         mode={mode} amount={value} valid={valid} limit={limit}
         busy={write.busy} retrying={write.retrying} error={write.error?.message}
         credited={credited} refundRequested={refunded}

@@ -10,13 +10,13 @@ export function points(n: number) {
   return n.toLocaleString("ko-KR") + "P";
 }
 
-export function ParticipationView({ title, podId, children }: {
-  title: string; podId?: string | null; children: ReactNode;
+export function ParticipationView({ title, podId, createIntent, children }: {
+  title: string; podId?: string | null; createIntent?: boolean; children: ReactNode;
 }) {
   return (
     <main className="mx-auto min-h-dvh max-w-lg space-y-5 px-5 pt-3 pb-12 wrap-anywhere break-keep text-wemo-ink sm:pt-8">
-      <Link className="inline-flex min-h-11 items-center gap-2 font-semibold" href={podId ? "/pods/" + podId : "/pods"}>
-        <span aria-hidden="true">‹</span>{podId ? "봉사팟 상세" : "봉사팟 목록"}
+      <Link className="inline-flex min-h-11 items-center gap-2 font-semibold" href={createIntent ? "/pods/new" : podId ? "/pods/" + podId : "/pods"}>
+        <span aria-hidden="true">‹</span>{createIntent ? "봉사팟 작성" : podId ? "봉사팟 상세" : "봉사팟 목록"}
       </Link>
       <h1 className="text-[1.65rem] leading-tight font-extrabold tracking-tight">{title}</h1>
       {children}
@@ -24,8 +24,8 @@ export function ParticipationView({ title, podId, children }: {
   );
 }
 
-export function RequestState({ error, podId = null, onRetry }: {
-  error?: RequestError; podId?: string | null; onRetry: () => void;
+export function RequestState({ error, podId = null, createIntent, onRetry }: {
+  error?: RequestError; podId?: string | null; createIntent?: boolean; onRetry: () => void;
 }) {
   if (!error) return <p role="status">잠시만 기다려 주세요.</p>;
   const needProfile = ["UNAUTHENTICATED", "PROFILE_INCOMPLETE"].includes(error.code);
@@ -34,7 +34,7 @@ export function RequestState({ error, podId = null, onRetry }: {
       {needProfile ? (
         <>
           <p>동네를 설정한 뒤 이용해 주세요.</p>
-          <Link href={withPod("/onboarding", podId)} className={primary}>위모 시작하기</Link>
+          <Link href={createIntent ? "/onboarding?intent=create" : withPod("/onboarding", podId)} className={primary}>위모 시작하기</Link>
         </>
       ) : (
         <>
