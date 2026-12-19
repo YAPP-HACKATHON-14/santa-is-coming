@@ -37,6 +37,16 @@ Tailwind는 Turbopack에 연결되어 있습니다. JSX의 `className`에 필요
 
 공개 저장소입니다. API 키와 DB 비밀번호는 로컬의 `.env.local`에 보관하고, 브라우저에 노출되는 `NEXT_PUBLIC_` 접두사를 붙이지 마세요.
 
+## Supabase 연결
+
+화면 작업에는 DB 설정이 필요 없습니다. 서버에서 DB를 사용할 때만 프로젝트 루트의 `.env.local`에 [.env.example](./.env.example)의 두 변수를 설정하세요. Supabase의 Connect 화면에서 프로젝트 URL과 Publishable key(`sb_publishable_`)를 확인할 수 있습니다.
+
+- 서버에서는 [createPublicDbClient](./src/lib/supabase/server.ts)를 호출합니다. 현재 권한은 로그인하지 않은 `anon`입니다. 관리자 키나 DB 비밀번호를 넣지 마세요.
+- [로컬 DB 상태](http://localhost:3000/api/health/db)는 Postgres의 `db_health()`를 호출합니다. 성공하면 HTTP 200과 `{"status":"ok"}`, 설정 누락 또는 연결 실패 시 HTTP 503과 `{"status":"unavailable"}`을 반환합니다.
+- SQL 변경은 [supabase/migrations](./supabase/migrations)에 기록하세요. 새 테이블은 접근 권한과 RLS 정책을 함께 검토하고, 스키마 변경 후 [DB 타입](./src/lib/supabase/database.types.ts)을 다시 생성하세요.
+
+`main`에 푸시하면 [GitHub Actions](./.github/workflows/deploy.yml)가 [운영 사이트](https://wimo-yapp14.vercel.app)에 앱을 배포합니다. DB 마이그레이션은 별도로 적용하세요. 운영 환경 변수는 Vercel 프로젝트의 Production에 설정합니다.
+
 ## 변경 사항 확인
 
 ```sh
