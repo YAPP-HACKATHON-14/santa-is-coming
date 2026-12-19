@@ -3,14 +3,19 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-// Uses the anon role. User-specific queries will need a verified user session.
-export function createPublicDbClient() {
+export function supabaseConfig() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key?.startsWith("sb_publishable_")) {
     throw new Error("Check SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.");
   }
 
+  return { url, key };
+}
+
+// Health checks only. User data needs a verified session.
+export function createPublicDbClient() {
+  const { url, key } = supabaseConfig();
   return createClient<Database>(url, key, {
     auth: {
       autoRefreshToken: false,
