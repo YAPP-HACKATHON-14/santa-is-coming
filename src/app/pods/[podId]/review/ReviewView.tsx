@@ -14,8 +14,8 @@ export function ReviewUnavailable({ podId }: { podId: string }) {
   );
 }
 
-export function SavedReview({ title, review, showWishlist }: {
-  title: string; review: Review; showWishlist: boolean;
+export function SavedReview({ title, review, depositId, showWishlist }: {
+  title: string; review: Review; depositId: string; showWishlist: boolean;
 }) {
   return (
     <>
@@ -28,8 +28,9 @@ export function SavedReview({ title, review, showWishlist }: {
         <p className="whitespace-pre-wrap">{review.body}</p>
         <div className="text-sm text-wemo-muted"><PodTime value={review.createdAt} /></div>
       </article>
-      {showWishlist && <p>이 기관에는 필요한 물품을 모아 둔 위시리스트가 있어요. 물품 기부는 선택이에요.</p>}
-      <ButtonLink href="/applications" className="w-full">신청 내역으로</ButtonLink>
+      {showWishlist && <p>기관에서 필요한 물품을 고르거나 보증금을 전액 돌려받을 수 있어요.</p>}
+      <ButtonLink href={"/deposits/" + depositId} className="w-full">보증금 정산·내역 확인</ButtonLink>
+      <Link href="/applications" className={secondary}>신청 내역으로</Link>
     </>
   );
 }

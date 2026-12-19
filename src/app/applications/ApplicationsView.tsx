@@ -38,6 +38,12 @@ export default function ApplicationsView({ items, hasMore, onMore }: {
                   {activity.label}
                 </Link>
               )}
+              {deposit.status !== "HELD" && (
+                <Link className={secondary + " w-full py-3"} href={"/deposits/" + deposit.id}>
+                  {deposit.status === "RETURNABLE" ? "보증금 정산하기"
+                    : deposit.status === "DONATED" ? "기부 내역·증빙 확인" : "보증금 내역 보기"}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
