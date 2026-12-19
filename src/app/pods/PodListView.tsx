@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { FilterPill } from "@/components/FilterPill";
+import { PodCardLink } from "@/components/PodCardLink";
 import type { Organizer, PodCard } from "@/lib/api/pods";
 
 type PodListViewProps = {
@@ -73,10 +74,7 @@ export function PodLabels({ pod, closed = false }: { pod: PodCard; closed?: bool
 function PodItem({ pod, href }: { pod: PodCard; href: string }) {
   return (
     <li>
-      <Link
-        href={href}
-        className="block rounded-2xl border border-wemo-border bg-wemo-card p-5 transition-colors hover:border-wemo-engage focus-visible:outline-wemo-primary"
-      >
+      <PodCardLink href={href}>
         <PodLabels pod={pod} />
         <h2 className="mt-3 flex items-center justify-between gap-2 text-xl leading-snug font-bold tracking-tight">
           {pod.title}
@@ -98,7 +96,7 @@ function PodItem({ pod, href }: { pod: PodCard; href: string }) {
             <span className="ml-auto font-semibold text-wemo-primary">{pod.remainingSeats}자리 남음</span>
           )}
         </div>
-      </Link>
+      </PodCardLink>
     </li>
   );
 }
