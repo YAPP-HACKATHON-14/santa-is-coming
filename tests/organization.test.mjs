@@ -1,3 +1,4 @@
+/* global fetch */
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { env } from "node:process";
@@ -15,6 +16,16 @@ const org = {
   name: "[QA13] 겨울나눔터", neighborhood: "테스트동",
   email: "qa-" + randomUUID() + "@example.invalid", address: "가상 나눔터 1층",
 };
+
+test("the public wishlist exercise opens without login or an application", { skip: !origin }, async () => {
+  const page = await fetch(origin + "/settings/organization-demo", { redirect: "error" });
+  assert.equal(page.status, 200);
+  assert.ok(!page.headers.getSetCookie().some(cookie => cookie.startsWith("wimo-session")));
+  const html = await page.text();
+  assert.match(html, /기관 위시리스트 체험/);
+  assert.match(html, /type="checkbox"/);
+  assert.doesNotMatch(html, /type="email"|one-time-code|141414/);
+});
 
 test("all six organization routes require a verified session", { skip: !origin }, async () => {
   const guest = browser(origin);

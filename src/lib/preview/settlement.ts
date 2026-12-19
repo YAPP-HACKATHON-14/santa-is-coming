@@ -2,13 +2,8 @@ import type { PodDetail } from "../api/pods";
 import type { Deposit, DonationDetail, Quote, Selection, Settlement } from "../api/settlement";
 import { record } from "./account";
 import type { Session } from "./state";
+import { exampleItems as wishlist } from "../example-items";
 
-export const wishlist = [
-  { id: "socks", name: "겨울 양말 세트", pricePoints: 9000, imageUrl: null },
-  { id: "warmers", name: "손난로 묶음", pricePoints: 6000, imageUrl: null },
-  { id: "blanket", name: "무릎 담요", pricePoints: 12000, imageUrl: null },
-  { id: "cream", name: "보습 크림", pricePoints: 3000, imageUrl: null },
-];
 const types = ["RECEIPT", "DELIVERY_CONFIRMATION", "CERTIFICATE", "TAX_RECEIPT"] as const;
 
 function price(items: Selection[], depositPoints: number): Quote {

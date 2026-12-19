@@ -1,5 +1,5 @@
 import type { Challenge, OrgRequest, PendingOrg, Wishlist } from "../api/organization";
-import { wishlist } from "./settlement";
+import { exampleItems as wishlist } from "../example-items";
 import type { Session } from "./state";
 
 export type OrganizationPreview = {
