@@ -43,6 +43,7 @@ export function join(pod: PodDetail) {
 
 export function example(scenario: Scenario): Session {
   const me: Me = {
+    publicId: neighbors[0].id, isOperator: false,
     id: viewer, region: "연남동", nickname: "겨울산책", bio: "", talents: [], keywords: [],
     profileImageUrl: null, identityVerified: scenario !== "verify" && scenario !== "welcome",
     pointBalance: scenario === "low" ? 5000 : 50000, orgStatus: "APPROVED", organization,

@@ -12,6 +12,8 @@ export type OnboardingForm = Record<keyof Onboarding, string>;
 
 export type Me = Required<Onboarding> & {
   id: string;
+  publicId: string;
+  isOperator: boolean;
   profileImageUrl: string | null;
   identityVerified: boolean;
   pointBalance: number;

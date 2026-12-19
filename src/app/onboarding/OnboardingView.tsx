@@ -130,7 +130,7 @@ export default function OnboardingView({
                   <input {...inputProps("keywords")} placeholder="예) 환경, 유기동물" />
                 </label>
                 <p className="-mt-3 break-keep text-sm font-normal text-wemo-muted">
-                  재능과 관심사는 쉼표로 구분해 각각 10개까지 적어 주세요. 한 항목은 20자 이내예요.
+                  닉네임·자기소개·재능은 공개 프로필에 보여요. 연락처는 적지 마세요. 재능과 관심사는 쉼표로 구분해 각각 10개까지 적어 주세요. 한 항목은 20자 이내예요.
                 </p>
               </>
             )}

@@ -24,6 +24,8 @@ export function isSameOrigin(request: Request) {
 const columns = "id,region,nickname,bio,talents,keywords";
 const account = z.object({
   data: z.object({
+    publicId: z.string().startsWith("u_"),
+    isOperator: z.boolean(),
     identityVerified: z.boolean(),
     pointBalance: z.int().nonnegative(),
     orgStatus: z.enum(["NONE", "EMAIL_VERIFIED", "APPROVED"]),
