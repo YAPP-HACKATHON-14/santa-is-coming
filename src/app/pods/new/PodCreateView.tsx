@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { input, points, primary, secondary } from "@/app/ParticipationView";
+import { Button } from "@/components/Button";
+import { input, points, secondary } from "@/app/ParticipationView";
 import type { usePodCreate } from "@/hooks/usePodCreate";
 import { PodTime } from "../PodListView";
 
@@ -31,9 +32,9 @@ function DraftEditor({ form, busy, draftError, previous, onGenerate, onChange }:
           {form.organizerType === "ORGANIZATION" ? "입력 내용, 최소 인원, 봉사 대상과 안전 안내를" : "입력 내용과 최소 인원을"} OpenAI에 보내요.
           이름, 연락처, 상세 주소는 적지 마세요.
         </p>
-        <button className={primary} type="button" onClick={onGenerate} disabled={!!busy || !form.brief.trim()}>
+        <Button className="w-full" type="button" onClick={onGenerate} disabled={!!busy || !form.brief.trim()}>
           {busy === "generate" ? "모집글을 쓰고 있어요…" : form.title || form.description ? "AI로 제목·소개 다시 쓰기" : "AI로 모집글 초안 만들기"}
-        </button>
+        </Button>
         {draftError ? (
           <p role="alert" className="text-sm font-semibold text-wemo-coral-900">{draftError.message}</p>
         ) : previous && (
@@ -214,13 +215,13 @@ export default function PodCreateView(props: PodCreateProps) {
       <Deposit {...props} />
       {error && <p role="alert" className="font-semibold text-wemo-primary">{error.message}</p>}
       {next && <p className={note}>작성한 내용은 이 탭에 보관돼요. 돌아와서 직접 등록해 주세요.</p>}
-      <button className={primary} type="button" disabled={!!busy} onClick={(event) => {
+      <Button className="w-full" type="button" disabled={!!busy} onClick={(event) => {
         if (next || retrying || event.currentTarget.form?.reportValidity()) onSubmit();
       }}>
         {busy === "submit" ? "등록 중…" : retrying ? "같은 요청으로 다시 시도"
           : next === "verify" ? "모의 본인인증 하기" : next === "wallet" ? "포인트 충전하기"
           : deposit ? points(deposit) + " 맡기고 팟 등록하기" : "기관팟 등록하기"}
-      </button>
+      </Button>
       <Link className={secondary} href="/my-pods">내가 모집한 팟 보기</Link>
     </form>
   );

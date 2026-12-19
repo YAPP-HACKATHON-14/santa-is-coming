@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Button } from "@/components/Button";
 import type { Organizer, PodCard } from "@/lib/api/pods";
 
 type PodListViewProps = {
@@ -110,12 +111,10 @@ export default function PodListView({
       <header className="flex items-center justify-between gap-4">
         <span className="flex shrink-0 items-center gap-1 text-xl font-black">
           <Image src="/wemo_logo.svg" alt="" width={36} height={36} />
-          위모
+          WEMO
         </span>
-        {nickname ? (
+        {nickname && (
           <span className="truncate text-sm text-wemo-muted">{nickname}님, 반가워요!</span>
-        ) : (
-          <Link href="/" className="py-3 text-sm font-bold text-wemo-primary">위모 시작하기</Link>
         )}
       </header>
       {nickname && (
@@ -149,9 +148,9 @@ export default function PodListView({
           maxLength={40}
           className="min-w-0 flex-1 rounded-xl border border-wemo-border bg-wemo-card px-4 py-3 placeholder:text-wemo-muted focus:outline-wemo-primary"
         />
-        <button type="submit" className="rounded-xl bg-wemo-gradient-action px-5 font-bold text-wemo-on-primary">
+        <Button type="submit" className="shrink-0 px-5">
           검색
-        </button>
+        </Button>
       </form>
       <div className="mt-4 mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
         <div role="group" aria-label="모집 주체" className="flex gap-1">

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ButtonLink } from "@/components/Button";
 import { withPod, type RequestError } from "@/lib/api/participation";
 
-export const primary = "flex min-h-13 w-full items-center justify-center rounded-2xl bg-wemo-gradient-action px-4 py-3 text-center font-bold text-wemo-on-primary disabled:opacity-50";
 export const input = "mt-2 block min-h-12 w-full min-w-0 rounded-xl border border-wemo-border bg-wemo-card px-3 text-base font-medium focus:outline-wemo-primary";
 export const secondary = "inline-flex min-h-11 items-center justify-center font-bold text-wemo-primary";
 
@@ -34,7 +34,7 @@ export function RequestState({ error, podId = null, createIntent, onRetry }: {
       {needProfile ? (
         <>
           <p>동네를 설정한 뒤 이용해 주세요.</p>
-          <Link href={createIntent ? "/onboarding?intent=create" : withPod("/onboarding", podId)} className={primary}>위모 시작하기</Link>
+          <ButtonLink href={createIntent ? "/onboarding?intent=create" : withPod("/onboarding", podId)} className="w-full">위모 시작하기</ButtonLink>
         </>
       ) : (
         <>

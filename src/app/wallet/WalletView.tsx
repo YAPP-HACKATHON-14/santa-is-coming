@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { DepositGuide, input, points, primary, secondary } from "../ParticipationView";
+import { Button, ButtonLink } from "@/components/Button";
+import { DepositGuide, input, points, secondary } from "../ParticipationView";
 
 type WalletProps = {
   balance: number;
@@ -47,7 +48,7 @@ export default function WalletView({
           <h2 className="font-bold">{podTitle}</h2>
           {blockedReason ? <p role="alert">{blockedReason}</p> : shortfall > 0 ? (
             <p>{createIntent ? "등록" : "신청"}에 <strong className="text-wemo-primary">{points(shortfall)}</strong>가 더 필요해요.</p>
-          ) : applyHref && <Link href={applyHref} className={primary}>{createIntent ? "봉사팟 작성으로 돌아가기" : "신청 계속하기"}</Link>}
+          ) : applyHref && <ButtonLink href={applyHref} className="w-full">{createIntent ? "봉사팟 작성으로 돌아가기" : "신청 계속하기"}</ButtonLink>}
         </section>
       )}
       {!blockedReason && (
@@ -91,10 +92,10 @@ export default function WalletView({
             ? <p className="text-sm text-wemo-muted">체험용 포인트예요. 충전한 뒤 작성 화면에서 직접 등록할 때만 보증금이 예치돼요.</p>
             : <DepositGuide />}
           {error && <p role="alert" className="text-wemo-primary">{error}</p>}
-          {verifyHref ? <Link href={verifyHref} className={primary}>모의 본인인증 하기</Link> : (
-            <button className={primary} type="submit" disabled={!valid || busy}>
+          {verifyHref ? <ButtonLink href={verifyHref} className="w-full">모의 본인인증 하기</ButtonLink> : (
+            <Button className="w-full" type="submit" disabled={!valid || busy}>
               {busy ? "처리 중…" : retrying ? "다시 시도" : charge ? "모의 결제로 충전하기" : "모의 환불 요청하기"}
-            </button>
+            </Button>
           )}
         </form>
       )}

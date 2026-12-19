@@ -1,4 +1,5 @@
-import { input, primary } from "../ParticipationView";
+import { Button } from "@/components/Button";
+import { input } from "../ParticipationView";
 
 type VerifyProps = {
   name: string;
@@ -33,9 +34,9 @@ export default function VerifyView({
           </label>
         </fieldset>
         {error && <p role="alert" className="text-wemo-primary">{error}</p>}
-        <button type="submit" disabled={busy || disabled} className={primary}>
+        <Button type="submit" disabled={busy || disabled} className="w-full">
           {busy ? "확인 중…" : retrying ? "다시 시도" : "가상 정보로 인증하기"}
-        </button>
+        </Button>
       </form>
     </>
   );
