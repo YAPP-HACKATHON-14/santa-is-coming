@@ -5,10 +5,12 @@ import { ChristmasGift } from "@/components/ChristmasGift";
 
 const heading = "text-[1.65rem] leading-[1.32] font-extrabold tracking-[-0.045em] text-balance sm:text-4xl";
 
-function BrowseLink() {
+type WelcomeProps = { firstVisit: boolean };
+
+function StartLink({ firstVisit }: WelcomeProps) {
   return (
-    <ButtonLink href="/pods" className="w-full max-w-sm gap-3 text-[1.0625rem] md:max-w-xs">
-      산타 봉사팟 보러 가기
+    <ButtonLink href={firstVisit ? "/onboarding" : "/pods"} className="w-full max-w-sm gap-3 text-[1.0625rem] md:max-w-xs">
+      {firstVisit ? "카카오로 시작하기" : "봉사팟 목록으로 돌아가기"}
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
         <path d="M3 10h14m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -16,7 +18,7 @@ function BrowseLink() {
   );
 }
 
-function Invitation() {
+function Invitation({ firstVisit }: WelcomeProps) {
   return (
     <div className="bg-linear-to-b from-wemo-blue-50 via-wemo-surface to-wemo-surface">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
@@ -45,7 +47,8 @@ function Invitation() {
           className="h-auto w-full rounded-[2rem_0.875rem_2rem_2rem] shadow-xl shadow-wemo-orange-100/70 md:col-start-2 md:row-span-2 md:row-start-1 md:rounded-[3.5rem_1.25rem_3.5rem_3.5rem]"
         />
         <div className="w-full md:self-start">
-          <BrowseLink />
+          <StartLink firstVisit={firstVisit} />
+          {firstVisit && <p className="mt-3 text-sm text-wemo-muted">체험용으로 카카오 인증 없이 시작해요.</p>}
         </div>
       </section>
     </div>
@@ -152,7 +155,7 @@ const steps = [
 export function WelcomeView({ firstVisit = true }: { firstVisit?: boolean }) {
   return (
     <main className="break-keep text-wemo-ink">
-      <Invitation />
+      <Invitation firstVisit={firstVisit} />
       <Neighbors />
       <Together />
       <section className="mx-auto grid max-w-xl gap-12 px-6 py-16 sm:px-8 sm:py-24 md:max-w-6xl md:grid-cols-2 md:gap-16">
@@ -180,13 +183,7 @@ export function WelcomeView({ firstVisit = true }: { firstVisit?: boolean }) {
         </div>
       </section>
       <footer className="bg-linear-to-b from-wemo-surface to-wemo-gold-50 px-5 pb-14 text-center">
-        <BrowseLink />
-        {firstVisit && (
-          <div className="mt-4">
-            <Link href="/onboarding" className="inline-flex min-h-11 items-center font-bold text-wemo-primary underline underline-offset-4">카카오로 시작하기</Link>
-            <p className="text-sm text-wemo-muted">체험용으로 카카오 인증 없이 시작해요.</p>
-          </div>
-        )}
+        <StartLink firstVisit={firstVisit} />
       </footer>
     </main>
   );
