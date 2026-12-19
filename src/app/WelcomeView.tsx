@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/Button";
 import { ChristmasGift } from "@/components/ChristmasGift";
+import { VolunteerJourney } from "./VolunteerJourney";
 
 const heading = "text-[1.65rem] leading-[1.32] font-extrabold tracking-[-0.045em] text-balance sm:text-4xl";
 
@@ -23,8 +24,8 @@ function Invitation({ firstVisit }: WelcomeProps) {
     <div className="bg-linear-to-b from-wemo-blue-50 via-wemo-surface to-wemo-surface">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3 sm:px-8 sm:py-5">
         <span className="text-xl font-black tracking-[0.12em]">WEMO</span>
-        <nav className="flex items-center gap-6 text-sm font-bold sm:text-base" aria-label="위모 소개">
-          <a className="hidden py-3 sm:inline-block" href="#how">참여 방법</a>
+        <nav className="flex items-center gap-3 text-sm font-bold sm:gap-6 sm:text-base" aria-label="위모 소개">
+          <a className="py-3 hover:underline" href="#how">참여 방법</a>
           <Link className="inline-flex min-h-11 items-center gap-1.5 text-wemo-coral-800 hover:underline" href="/santa">
             <ChristmasGift className="size-6" />선물 체험하기
           </Link>
@@ -183,42 +184,21 @@ function Together() {
   );
 }
 
-const steps = [
-  "우리 동네 봉사팟을 골라 신청해요.",
-  "이웃들과 하루 봉사를 다녀와요.",
-  "필요한 물품을 골라 선물하면, 전달 인증을 보내 드려요.",
-];
-
 export function WelcomeView({ firstVisit = true }: { firstVisit?: boolean }) {
   return (
     <main className="break-keep text-wemo-ink">
       <Invitation firstVisit={firstVisit} />
       <Neighbors />
       <Together />
-      <section className="mx-auto grid max-w-xl gap-12 px-6 py-16 sm:px-8 sm:py-24 md:max-w-6xl md:grid-cols-2 md:gap-16">
+      <section className="mx-auto max-w-xl px-5 pt-12 sm:px-8 lg:text-center">
         <div>
           <Image src="/wemo_logo.svg" width={82} height={82} alt="" className="-ml-2 mb-3" />
           <h2 className={heading}>그래서 WeMo가 모여요</h2>
           <p className="mt-4 leading-relaxed text-wemo-muted">우리가<strong className="text-wemo-coral-700">(We)</strong> 모여서<strong className="text-wemo-coral-700">(Mo)</strong>, 혼자서는 어려운 봉사를 함께 시작해요.</p>
           <p className="mt-3 leading-relaxed text-wemo-muted">한 사람 한 사람의 작은 불씨가 모이면, 서로를 <strong className="text-wemo-orange-700">위</strong>로하는 <strong className="text-wemo-orange-700">모</strong>닥불이 돼요.</p>
         </div>
-        <div id="how" className="scroll-mt-8">
-          <h2 className={heading}>이렇게 참여해요</h2>
-          <ol className="mt-6 space-y-4">
-            {steps.map((step, index) => (
-              <li key={step} className="flex items-start gap-3 font-semibold">
-                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-wemo-orange-100 text-sm font-bold text-wemo-orange-800">{index + 1}</span>
-                {step}
-              </li>
-            ))}
-          </ol>
-          <div className="mt-6 space-y-2 border-t border-wemo-border pt-5 text-sm leading-relaxed text-wemo-muted">
-            <p>참석하면 보증금을 돌려받을 수 있어요. 기관팟에서는 원하면 보증금을 그대로 선물로 바꿀 수도 있어요.</p>
-            <p>수수료는 ‘배달비 (수수료)’로 결제 전에 보여 드려요.</p>
-            <p>지금은 체험용 포인트를 사용해요. 구매와 배송, 전달 인증은 모두 모의로 진행해요.</p>
-          </div>
-        </div>
       </section>
+      <VolunteerJourney />
       <footer className="bg-linear-to-b from-wemo-surface to-wemo-gold-50 px-5 pb-14 text-center">
         <StartLink firstVisit={firstVisit} />
         {firstVisit && <p className="mt-3 text-sm text-wemo-muted">체험용으로 카카오 인증 없이 시작해요.</p>}
